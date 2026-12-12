@@ -2,7 +2,7 @@
 import { registerScreen, go } from "../router.js";
 import { el, button } from "../dom.js";
 import { store, persistent } from "../store.js";
-import { applyTheme } from "../theme.js";
+import { applyTheme, setMotion } from "../theme.js";
 import { DEFAULT_THEME_ID } from "../../core/themes.js";
 import { listSaves, renameSave, deleteSave, formatZeit } from "../../core/saves.js";
 import { createBackup, backupFilename, parseBackup, applyBackup, markBackupDone } from "../../core/backup.js";
@@ -119,6 +119,7 @@ registerScreen("spielstaende", (root) => {
     ersetzenFrage = false;
     if (!r.ok) return meldung(`${r.fehler}`, true);
     applyTheme(store.get("theme", DEFAULT_THEME_ID));
+    setMotion(store.get("animationen", true) !== false);
     meldung(modus === "ersetzen" ? "Backup wiederhergestellt: alle Daten wurden ersetzt." : "Backup zusammengeführt: vorhandene Daten bleiben erhalten.");
   }
 

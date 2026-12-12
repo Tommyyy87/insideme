@@ -1,7 +1,5 @@
 // Kleines Canvas-Konfetti ohne Bibliothek. Bei reduzierter Bewegung oder abgeschalteten Animationen passiert nichts.
-export function bewegungAus() {
-  return document.documentElement.classList.contains("no-motion") || !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-}
+import { bewegungErlaubt } from "../theme.js";
 
 const FARB_VARIABLEN = ["--c-accent", "--c-surface", "--c-on-bg", "--c-on-surface", "--c-on-accent"];
 const ALPHAS = [1, 0.85, 0.7];
@@ -14,7 +12,7 @@ function themeFarben() {
 
 /** Startet einen Konfettiregen; liefert eine Funktion, die ihn sofort beendet. */
 export function startConfetti({ anzahl = 160, dauer = 3200 } = {}) {
-  if (bewegungAus()) return () => {};
+  if (!bewegungErlaubt()) return () => {};
   const farben = themeFarben();
   if (farben.length === 0) return () => {};
   const canvas = document.createElement("canvas");

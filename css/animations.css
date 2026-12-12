@@ -35,14 +35,17 @@ body, .panel, .btn, .tile {
   animation: shimmer 1.2s ease 1;
 }
 
-/* Bewegung reduzieren: keine Bewegung, nur Farbwechsel */
+/* Bewegung reduzieren: keine Bewegung, nur Farbwechsel. Gilt für das Gerät (Media-Query) und die Einstellung „Animationen aus“ (html.no-motion);
+   CSS kann Media-Query und Klasse nicht in einer Liste verbinden, daher stehen beide Blöcke mit identischen Regeln direkt untereinander. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; }
   .btn, .tile { transition: background-color 0.5s ease, color 0.5s ease !important; }
+  .btn:active, .tile:active { transform: none !important; }
   .flip .card-inner { transition: none !important; }
 }
 html.no-motion *, html.no-motion *::before, html.no-motion *::after { animation: none !important; }
-html.no-motion .btn, html.no-motion .tile { transition: background-color 0.5s ease, color 0.5s ease !important; }
+html.no-motion :is(.btn, .tile) { transition: background-color 0.5s ease, color 0.5s ease !important; }
+html.no-motion :is(.btn, .tile):active { transform: none !important; }
 html.no-motion .flip .card-inner { transition: none !important; }
 
 /* Preisverleihung: Trommelwirbel und Aufdecken */
@@ -50,3 +53,7 @@ html.no-motion .flip .card-inner { transition: none !important; }
 @keyframes dots { from { width: 0; } to { width: 1.4em; } }
 @keyframes reveal-pop { 0% { opacity: 0; transform: scale(0.3) rotate(-6deg); } 60% { opacity: 1; transform: scale(1.15) rotate(2deg); } 100% { transform: none; } }
 .reveal-pop { animation: reveal-pop 0.7s cubic-bezier(.2,.9,.3,1.2) both; }
+
+/* Falsche PIN: kurzes Schütteln (bei reduzierter Bewegung greift die Meldung „Falsche PIN“) */
+@keyframes shake { 0%, 100% { transform: none; } 20% { transform: translateX(-14px); } 40% { transform: translateX(14px); } 60% { transform: translateX(-9px); } 80% { transform: translateX(9px); } }
+.shake { animation: shake 0.4s ease; }

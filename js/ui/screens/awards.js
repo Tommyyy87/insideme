@@ -4,7 +4,8 @@ import { el, button } from "../dom.js";
 import { store } from "../store.js";
 import { clearAutosave } from "../../core/saves.js";
 import { computeAwards } from "../../core/awards.js";
-import { startConfetti, bewegungAus } from "../components/confetti.js";
+import { startConfetti } from "../components/confetti.js";
+import { bewegungErlaubt } from "../theme.js";
 
 const EIGENE_KEY = "eigeneTitel";
 const DRUMROLL_MS = 2200;
@@ -202,7 +203,7 @@ registerScreen("awards", (root, params) => {
       stopConfetti = startConfetti();
     };
     zeige(bühne, nav);
-    if (bewegungAus()) return enthuelle();
+    if (!bewegungErlaubt()) return enthuelle();
     const wirbel = el("p", "drumroll", "Und der Titel geht an");
     wirbel.append(el("span", "dots", "…"));
     slot.append(wirbel);

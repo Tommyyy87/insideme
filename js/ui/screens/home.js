@@ -102,15 +102,24 @@ registerScreen("home", (root) => {
   );
   root.append(s);
 
-  loadGames()
-    .then((list) => {
-      list.forEach((g, i) => {
-        const t = tile(g.titel, () => go("spieler", { spiel: g.id }), "primary game");
-        t.style.setProperty("--i", i);
-        games.append(t);
+  const ladeSpiele = () => {
+    games.replaceChildren();
+    loadGames()
+      .then((list) => {
+        if (!games.isConnected) return; // Bildschirm wurde inzwischen gewechselt
+        list.forEach((g, i) => {
+          const t = tile(g.titel, () => go("spieler", { spiel: g.id }), "primary game");
+          t.style.setProperty("--i", i);
+          games.append(t);
+        });
+      })
+      .catch(() => {
+        if (!games.isConnected) return;
+        const fehler = el("div", "panel load-error");
+        fehler.setAttribute("role", "alert");
+        fehler.append(el("p", "", "Spiele konnten nicht geladen werden"), button("Erneut versuchen", ladeSpiele, "btn primary"));
+        games.replaceChildren(fehler);
       });
-    })
-    .catch(() => {
-      games.textContent = "Spiele konnten nicht geladen werden.";
-    });
+  };
+  ladeSpiele();
 });

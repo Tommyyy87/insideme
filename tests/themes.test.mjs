@@ -43,3 +43,16 @@ test("themeVars liefert die CSS-Variablen", () => {
   assert.equal(v["--c-bg"], "#0E1A3A");
   assert.equal(v["--c-on-bg"], "#FFFFFF");
 });
+
+test("style.css: :root-Fallbacks entsprechen dem Standard-Schema", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { THEMES, DEFAULT_THEME_ID, themeVars } = await import("../js/core/themes.js");
+  const css = readFileSync(new URL("../css/style.css", import.meta.url), "utf8");
+  const root = css.match(/:root\s*\{([^}]*)\}/)[1];
+  const erwartet = themeVars(THEMES.find((t) => t.id === DEFAULT_THEME_ID));
+  for (const [name, wert] of Object.entries(erwartet)) {
+    const m = root.match(new RegExp(`${name}:\\s*(#[0-9A-Fa-f]{6})`));
+    assert.ok(m, `${name} fehlt in :root`);
+    assert.equal(m[1].toUpperCase(), wert.toUpperCase(), name);
+  }
+});

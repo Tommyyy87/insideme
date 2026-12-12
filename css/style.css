@@ -5,7 +5,7 @@
   --c-accent: #FF1F1F;
   --c-on-bg: #FFFFFF;
   --c-on-surface: #111111;
-  --c-on-accent: #FFFFFF;
+  --c-on-accent: #111111; /* onColor(#FF1F1F) */
   --radius: 20px;
   --touch: 56px;
   --shadow-card: 0 18px 40px rgba(0, 0, 0, 0.35), 0 2px 0 rgba(255, 255, 255, 0.25) inset;

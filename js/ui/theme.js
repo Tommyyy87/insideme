@@ -15,3 +15,9 @@ export function applyTheme(id = DEFAULT_THEME_ID) {
 export function setMotion(on) {
   document.documentElement.classList.toggle("no-motion", !on);
 }
+
+/** Gemeinsame Bewegungsprüfung: false bei Einstellung „Animationen aus“ oder „Bewegung reduzieren“ des Geräts. */
+export function bewegungErlaubt() {
+  if (document.documentElement.classList.contains("no-motion")) return false;
+  return !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+}

@@ -1,6 +1,7 @@
 import { registerScreen, go } from "../router.js";
 
 import { store } from "../store.js";
+import { startZiel } from "./pin-lock.js";
 
 export const AGE_KEY = "ageOk";
 
@@ -19,7 +20,7 @@ registerScreen("age-gate", (root) => {
     </div>`;
   s.querySelector("button").addEventListener("click", () => {
     store.set(AGE_KEY, 1); // schlägt Speichern fehl, gilt die Bestätigung nur für diese Sitzung
-    go("home");
+    go(startZiel());
   });
   root.append(s);
 });
