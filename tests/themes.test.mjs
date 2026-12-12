@@ -1,0 +1,45 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { THEMES, DEFAULT_THEME_ID, contrastRatio, onColor, themeVars } from "../js/core/themes.js";
+
+test("genau 5 Schemata mit den Hex-Werten der Spec", () => {
+  assert.equal(THEMES.length, 5);
+  const expected = {
+    mitternacht: ["#0E1A3A", "#F3EDE2", "#FF1F1F"],
+    mandarine: ["#EE5001", "#FCFFFF", "#C8FD03"],
+    kohle: ["#21232E", "#105BFF", "#FE8500"],
+    galaxie: ["#F0F0F0", "#573EFF", "#FF6AD3"],
+    aqua: ["#74FFED", "#171F44", "#FE81D1"],
+  };
+  for (const [id, [bg, surface, accent]] of Object.entries(expected)) {
+    const t = THEMES.find((x) => x.id === id);
+    assert.ok(t, id);
+    assert.deepEqual([t.bg, t.surface, t.accent], [bg, surface, accent]);
+  }
+  assert.equal(DEFAULT_THEME_ID, "mitternacht");
+});
+
+test("onColor wählt die kontrastreichere Variante", () => {
+  assert.equal(onColor("#0E1A3A"), "#FFFFFF");
+  assert.equal(onColor("#C8FD03"), "#111111");
+});
+
+test("contrastRatio: Schwarz/Weiß = 21", () => {
+  assert.ok(Math.abs(contrastRatio("#000000", "#FFFFFF") - 21) < 1e-9);
+});
+
+test("onColor erreicht auf bg, surface, accent jedes Schemas Kontrast >= 4.5", () => {
+  for (const t of THEMES) {
+    for (const k of ["bg", "surface", "accent"]) {
+      const r = contrastRatio(onColor(t[k]), t[k]);
+      assert.ok(r >= 4.5, `${t.id}.${k}: ${r.toFixed(2)}`);
+    }
+  }
+});
+
+test("themeVars liefert die CSS-Variablen", () => {
+  const v = themeVars(THEMES[0]);
+  assert.deepEqual(Object.keys(v).sort(), ["--c-accent", "--c-bg", "--c-on-accent", "--c-on-bg", "--c-on-surface", "--c-surface"]);
+  assert.equal(v["--c-bg"], "#0E1A3A");
+  assert.equal(v["--c-on-bg"], "#FFFFFF");
+});

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "wahrheit-oder-pflicht",
+    "titel": "Wahrheit oder Pflicht",
+    "modul": "./js/games/wahrheit-oder-pflicht.js",
+    "karten": "./data/wahrheit-oder-pflicht.json"
+  },
+  {
+    "id": "ich-hab-noch-nie",
+    "titel": "Ich hab noch nie",
+    "modul": "./js/games/ich-hab-noch-nie.js",
+    "karten": "./data/ich-hab-noch-nie.json"
+  }
+]
