@@ -88,6 +88,19 @@ test("gedämpfte Textfarbe hat Kontrast >= 4.5 auf bg und auf Glas", () => {
   }
 });
 
+test("gedämpfte Textfarbe bleibt auch über dem vollen Hintergrundleuchten lesbar (>= 4.5)", () => {
+  for (const t of THEMES) {
+    const v = derivedVars(t);
+    const glas = parseRgba(v["--c-glass"]);
+    const g1 = parseRgba(v["--c-glow-1"]);
+    const g2 = parseRgba(v["--c-glow-2"]);
+    for (const grund of [blend(g1.hex, g1.a, t.bg), blend(g2.hex, g2.a, t.bg)]) {
+      assert.ok(contrastRatio(v["--c-muted"], grund) >= 4.5, `${t.id} auf Leuchten`);
+      assert.ok(contrastRatio(v["--c-muted"], blend(glas.hex, glas.a, grund)) >= 4.5, `${t.id} auf Leuchten+Glas`);
+    }
+  }
+});
+
 test("blend/parseRgba rechnen Alpha-Mischung korrekt", () => {
   assert.equal(blend("#FFFFFF", 0.5, "#000000"), "#808080");
   assert.deepEqual(parseRgba("rgba(255, 255, 255, 0.09)"), { hex: "#FFFFFF", a: 0.09 });

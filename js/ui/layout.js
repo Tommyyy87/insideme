@@ -153,8 +153,8 @@ export function collapsible({ title, content, open = false }) {
 
 const FOKUSBAR = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/** Bottom-Sheet: Fokus auf erstes Fokussierbares, Escape/Hintergrund schließt, #app ist inert. */
-export function sheet({ title, content, onClose }) {
+/** Bottom-Sheet: Fokus auf erstes Fokussierbares (autofocus:false: auf das Sheet selbst, z. B. damit keine Bildschirmtastatur aufgeht), Escape/Hintergrund schließt, #app ist inert. */
+export function sheet({ title, content, onClose, autofocus = true }) {
   const vorher = document.activeElement;
   const app = document.getElementById?.("app");
   const backdrop = el("div", "sheet-backdrop");
@@ -196,6 +196,11 @@ export function sheet({ title, content, onClose }) {
   document.addEventListener("keydown", taste);
   document.body.append(backdrop);
   if (app) app.inert = true;
-  (inhalt.querySelector(FOKUSBAR) || x).focus?.();
+  if (autofocus) {
+    (inhalt.querySelector(FOKUSBAR) || x).focus?.();
+  } else {
+    dlg.setAttribute("tabindex", "-1");
+    dlg.focus?.();
+  }
   return { close };
 }

@@ -78,13 +78,16 @@ export function derivedVars(theme) {
   const glass = rgba([255, 255, 255], glassA);
   const border = dunkelerText ? rgba([17, 17, 17], 0.14) : rgba([255, 255, 255], 0.18);
   const glowA = hell ? 0.5 : 0.42;
-  // gedämpfter Text: so weit zum Hintergrund hin gemischt, wie der Kontrast auf bg UND Glas >= 4.6 bleibt
+  // gedämpfter Text: so weit zum Hintergrund hin gemischt, wie der Kontrast auf bg, Glas UND dem Hintergrundleuchten (Farbflecke
+  // voll deckend, auch mit Glas darüber) >= 4.6 bleibt
   const on = onColor(theme.bg);
-  const bgGlas = blend("#FFFFFF", glassA, theme.bg);
+  const glow2A = hell ? 0.35 : 0.26;
+  const grund = [theme.bg, blend(theme.accent, glowA, theme.bg), blend(theme.surface, glow2A, theme.bg)];
+  const flaechen = [...grund, ...grund.map((g) => blend("#FFFFFF", glassA, g))];
   let muted = on;
   for (let m = 0.72; m <= 1.0001; m += 0.02) {
     const c = blend(on, Math.min(m, 1), theme.bg);
-    if (contrastRatio(c, theme.bg) >= 4.6 && contrastRatio(c, bgGlas) >= 4.6) {
+    if (flaechen.every((f) => contrastRatio(c, f) >= 4.6)) {
       muted = c;
       break;
     }
@@ -96,7 +99,7 @@ export function derivedVars(theme) {
     "--c-glass": glass,
     "--c-glass-border": border,
     "--c-glow-1": rgba(rgb(theme.accent), glowA),
-    "--c-glow-2": rgba(rgb(theme.surface), hell ? 0.35 : 0.26),
+    "--c-glow-2": rgba(rgb(theme.surface), glow2A),
     "--c-muted": muted,
   };
 }

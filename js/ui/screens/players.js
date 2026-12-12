@@ -105,7 +105,7 @@ registerScreen("spieler", (root, params = {}) => {
       value: draft.geschlecht,
       onChange: (g) => (draft.geschlecht = g),
     });
-    [...geschlecht.querySelectorAll(".seg__item")].forEach((b, i) => b.setAttribute("aria-label", GENDER[REIHE[i]].name));
+    [...geschlecht.querySelectorAll(".seg__item")].forEach((b, i) => b.setAttribute("aria-label", `${GENDER[REIHE[i]].frau} (${GENDER[REIHE[i]].name})`));
     form.append(field("Geschlecht", geschlecht));
 
     form.append(field("Aufgaben mit", mehrfachChips(draft.mag, (liste) => (draft.mag = liste))));
@@ -140,6 +140,7 @@ registerScreen("spieler", (root, params = {}) => {
           removePlayer(start.id);
           dlg.close();
           render();
+          app.querySelector(".add-player")?.focus();
         }
       }, "btn btn--danger");
       del.prepend(icon("trash", { size: 20 }));
@@ -172,7 +173,7 @@ registerScreen("spieler", (root, params = {}) => {
       render(draft.id);
     });
 
-    dlg = sheet({ title: istNeu ? "Neuer Spieler" : "Spieler bearbeiten", content: form });
+    dlg = sheet({ title: istNeu ? "Neuer Spieler" : "Spieler bearbeiten", content: form, autofocus: istNeu });
   }
 
   function oeffneGruppeSpeichern() {

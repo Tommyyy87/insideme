@@ -11,7 +11,7 @@
   --c-glass-border: rgba(255, 255, 255, 0.18);
   --c-glow-1: rgba(255, 31, 31, 0.42);
   --c-glow-2: rgba(243, 237, 226, 0.26);
-  --c-muted: #BCBFC8;
+  --c-muted: #DDDFE3;
   --c-shadow: rgba(4, 8, 17, 0.55);
   --radius: var(--radius-l);
   --shadow-card: var(--shadow-2), inset 0 1px 0 color-mix(in srgb, var(--c-on-surface) 12%, transparent);
@@ -190,6 +190,8 @@ select.input { padding-right: var(--space-3); }
   text-overflow: ellipsis;
 }
 select.input option { background: var(--c-bg); color: var(--c-on-bg); }
+.btn .icon { flex: 0 0 auto; }
+.sheet:focus { outline: none; }
 .btn--dashed { background: transparent; border: 1.5px dashed var(--c-on-bg); width: 100%; }
 .chip--dashed { background: transparent; border: 1.5px dashed var(--c-on-bg); flex: 0 0 auto; white-space: nowrap; }
 .hint--warn { color: var(--c-on-bg); font-weight: 600; padding-left: var(--space-3); border-left: 3px solid var(--c-on-bg); margin: 0; }

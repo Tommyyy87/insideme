@@ -170,6 +170,18 @@ test("sheet: Fokus auf erstes Bedienelement, #app inert, Escape schließt genau 
   assert.equal(zu, 1);
 });
 
+test("sheet: autofocus:false fokussiert das Sheet statt des ersten Feldes", () => {
+  const eingabe = fakeEl("input");
+  const inhalt = fakeEl("div");
+  inhalt.append(eingabe);
+  const s = sheet({ title: "Spieler", content: inhalt, autofocus: false });
+  assert.equal(eingabe.focused, false);
+  const dlg = doc.body.children[0].children[0];
+  assert.equal(dlg.focused, true);
+  assert.equal(dlg.getAttribute("tabindex"), "-1");
+  s.close();
+});
+
 test("sheet: Klick auf den Hintergrund und auf Schließen schließt", () => {
   let zu = 0;
   const s1 = sheet({ title: "A", content: fakeEl("div"), onClose: () => zu++ });

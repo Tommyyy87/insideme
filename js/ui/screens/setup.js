@@ -79,7 +79,8 @@ registerScreen("setup", (root, params = {}) => {
 
   let geladen = null;
   let fehler = null;
-  let mehrOffen = false; // „Mehr Einstellungen“ bleibt beim Neuaufbau offen
+  let mehrOffen = false; // „Mehr Einstellungen“ bleibt beim Neuaufbau offen (Zustand des Nutzers)
+  let warnungGezeigt = false; // bei einer Warnung einmal von selbst öffnen, danach gilt die Wahl des Nutzers
 
   /** Spielkontext (mod + ctx) für die gewählten Einstellungen; derselbe Aufbau wie beim Fortsetzen. */
   const kontext = () => baueKontext(geladen, e, { store });
@@ -179,6 +180,10 @@ registerScreen("setup", (root, params = {}) => {
     );
     const pw = partnerWarnung(spieler, e.nurPartnerAbStufe);
     if (pw) partner.append(warnung(pw));
+    if (pw && !warnungGezeigt) {
+      warnungGezeigt = true;
+      mehrOffen = true;
+    }
     mehr.append(partner);
 
     mehr.append(stepperRow("Joker pro Person", "Joker kosten nie Punkte", { value: e.jokerProPerson, min: 0, max: 10, onChange: (v) => { e.jokerProPerson = v; render(); } }));
@@ -206,7 +211,7 @@ registerScreen("setup", (root, params = {}) => {
       );
     }
 
-    const mehrBox = collapsible({ title: "Mehr Einstellungen", content: mehr, open: mehrOffen || Boolean(pw) });
+    const mehrBox = collapsible({ title: "Mehr Einstellungen", content: mehr, open: mehrOffen });
     mehrBox.querySelector(".collapsible__head").addEventListener("click", () => {
       mehrOffen = mehrBox.classList.contains("is-open");
     });
