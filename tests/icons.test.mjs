@@ -18,7 +18,7 @@ globalThis.document = { createElementNS: (_ns, tag) => fakeEl(tag) };
 const { icon, SYMBOL_NAMEN } = await import("../js/ui/icons.js");
 
 const ERWARTET = [
-  "flame", "hanger", "joker", "gear", "cards", "save", "play", "stop", "back", "plus", "minus", "check", "close", "edit", "trash",
+  "flame", "hanger", "joker", "gear", "cards", "save", "play", "stop", "pause", "back", "plus", "minus", "check", "close", "edit", "trash",
   "user", "users", "trophy", "timer", "lock", "sparkle", "chevron-down", "chevron-right", "upload", "download", "share", "heart-off", "flag",
 ];
 

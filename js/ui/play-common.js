@@ -47,7 +47,7 @@ export function renderGoalBar(session) {
 }
 
 /**
- * Kopfzeile des Spielbildschirms: Avatar (oder Symbol), Titel, Untertitel, Stopp-Symbol oben rechts.
+ * Kopfzeile des Spielbildschirms: Avatar (oder Symbol), Titel, Untertitel, Pause-Knopf (Zwischenstand) oben rechts.
  * @param {{name?:string, symbol?:string, titel:string, stufe:number, stufeName:string, zaehler:string, onStopp:()=>void}} opt
  */
 export function kopfzeile({ name, symbol = "cards", titel, stufe, stufeName, zaehler, onStopp }) {
@@ -57,10 +57,10 @@ export function kopfzeile({ name, symbol = "cards", titel, stufe, stufeName, zae
   const sub = el("p", "play-head__sub");
   sub.append(el("span", "", `Stufe ${stufe} · ${stufeName}`), el("span", "play-head__count", zaehler));
   text.append(el("h1", "play-head__name", titel), sub);
-  const stopp = el("button", "btn btn--icon play-head__stop");
+  const stopp = el("button", "btn play-head__stop");
   stopp.type = "button";
-  stopp.setAttribute("aria-label", "Stopp");
-  stopp.append(icon("stop", { size: 20 }));
+  stopp.setAttribute("aria-label", "Pause – Zwischenstand");
+  stopp.append(icon("pause", { size: 20 }), el("span", "play-head__stop-label", "Pause"));
   stopp.addEventListener("click", onStopp);
   return [lead, text, stopp];
 }
@@ -71,11 +71,24 @@ export function kopfzeile({ name, symbol = "cards", titel, stufe, stufeName, zae
  */
 export function createSheetSlot() {
   let aktuell = null;
+  let inhalt = null;
   return {
+    /** Meldung (z. B. „Keine Joker mehr“) im offenen Sheet zeigen, weil die Hinweiszeile dahinter verdeckt ist. */
+    meldung(text) {
+      if (!aktuell || !inhalt) return;
+      let n = inhalt.querySelector(".sheet-note");
+      if (!n) {
+        n = el("p", "hint hint--box sheet-note");
+        n.setAttribute("role", "status");
+        inhalt.prepend(n);
+      }
+      n.textContent = text;
+    },
     open({ title, content, onDismiss, autofocus = true }) {
       this.close();
       const marke = {};
       aktuell = marke;
+      inhalt = content;
       marke.h = sheet({
         title,
         content,

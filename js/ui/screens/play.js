@@ -134,7 +134,7 @@ registerScreen("play", (root, params) => {
     content.append(createDeck({ name: aktiv().name, text: "wählt Wahrheit, Pflicht oder Zufall" }));
     const row = el("div", "play-actions__row play-actions__row--choices");
     const zufall = button("", () => ziehen("zufall"), "btn play-zufall");
-    zufall.append(icon("sparkle", { size: 18 }), el("span", "play-zufall__label", "Zufall"));
+    zufall.append(el("span", "play-zufall__label", "Zufall"));
     if (reg().punkteAn !== false) zufall.append(el("span", "btn__label", "+1 Punkt"));
     row.append(button("Wahrheit", () => ziehen("wahrheit"), "btn btn--primary play-choice"), button("Pflicht", () => ziehen("pflicht"), "btn btn--primary play-choice"), zufall);
     footer.append(row);
@@ -220,6 +220,7 @@ registerScreen("play", (root, params) => {
     const res = mod.abschliessen(state, aktion, ctx);
     if (res.state === state) {
       setNotice(res.meldung); // z. B. „Keine Joker mehr“; Karte bleibt offen
+      if (slot.offen) slot.meldung(res.meldung); // Sheet verdeckt die Hinweiszeile: Meldung dort zeigen
       return;
     }
     state = res.state;

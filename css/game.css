@@ -22,7 +22,7 @@
   flex-direction: column;
   height: 100vh;
   height: 100dvh;
-  max-width: 1100px;
+  max-width: calc(40rem + 2 * var(--play-pad));
   margin: 0 auto;
   padding-top: env(safe-area-inset-top);
   overflow: hidden;
@@ -40,7 +40,8 @@
 .play-head__name { margin: 0; font-size: var(--fs-lg); line-height: 1.15; letter-spacing: -0.025em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .play-head__sub { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-3); color: var(--c-muted); font-size: var(--fs-sm); line-height: 1.3; font-weight: 600; }
 .play-head__sub > span { white-space: nowrap; }
-.play-head__stop { flex: 0 0 auto; }
+.play-head__stop { flex: 0 0 auto; padding-inline: var(--space-3); gap: var(--space-1); }
+.play-head__stop-label { font-size: var(--fs-sm); }
 .play-meta { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding: 0 calc(var(--play-pad) + env(safe-area-inset-right)) var(--space-2) calc(var(--play-pad) + env(safe-area-inset-left)); }
 .play-meta:empty { display: none; }
 .play-meta .goal { flex: 1 1 14rem; }
@@ -51,7 +52,7 @@
 .flame--aus { opacity: 0.28; }
 
 /* Spielerchips: horizontal scrollbar, aktiver Chip als feste Fläche mit Akzent-Avatar */
-.play-chips { flex: 0 0 auto; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding: var(--space-1) calc(var(--play-pad) + env(safe-area-inset-right)) var(--space-2) calc(var(--play-pad) + env(safe-area-inset-left)); scroll-padding-inline: var(--play-pad); }
+.play-chips { flex: 0 0 auto; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding: var(--space-1) calc(var(--play-pad) + env(safe-area-inset-right)) var(--space-2) calc(var(--play-pad) + env(safe-area-inset-left)); scroll-padding-inline: var(--play-pad); -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--space-3), #000 calc(100% - var(--space-3)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--space-3), #000 calc(100% - var(--space-3)), transparent); }
 .play-chips::-webkit-scrollbar { display: none; }
 .player-strip { display: flex; gap: var(--space-2); width: max-content; margin-inline: auto; }
 .pchip-item { flex: 0 0 auto; width: clamp(9.75rem, 40vw, 12.5rem); scroll-snap-align: start; display: flex; }
@@ -99,28 +100,22 @@ button.pchip:focus-visible { outline: 3px solid var(--c-on-bg); outline-offset: 
 
 /* Feste Aktionsleiste unten */
 .play-side { flex: 0 0 auto; display: flex; flex-direction: column; min-height: 0; }
-.play-actions { flex-direction: column; align-items: stretch; gap: var(--space-2); }
+.play-actions { flex-direction: column; align-items: stretch; gap: var(--space-2); width: 100%; padding-inline: calc(var(--play-pad) + env(safe-area-inset-left)) calc(var(--play-pad) + env(safe-area-inset-right)); }
 .footer-bar.play-actions > .btn, .play-actions > .play-actions__row { flex: 0 0 auto; }
 .play-actions__row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-2); }
 .play-actions__row--ende { grid-auto-flow: row; grid-template-columns: auto minmax(0, 1fr); }
 .play-actions__row--ende > .btn:first-child { padding-inline: var(--space-4); }
 .play-actions .btn, .play-actions__row .btn { min-height: 3rem; padding-inline: var(--space-2); }
 .btn.play-choice, .play-actions .btn.play-choice { min-height: 3.5rem; font-size: var(--fs-md); }
-.play-actions > .play-main-action { min-height: 3.5rem; font-size: var(--fs-lg); }
-.play-actions__row > .play-main-action { min-height: 3.5rem; font-size: var(--fs-lg); }
+.play-actions > .play-main-action, .play-actions__row > .play-main-action { min-height: 3.5rem; font-size: var(--fs-lg); }
 .btn.play-zufall { flex-direction: column; gap: 0; line-height: 1.15; }
-.play-zufall .icon { display: none; }
 .play-zufall .btn__label { font-weight: 600; opacity: 0.85; }
-@media (min-width: 400px) {
-  .btn.play-zufall { flex-direction: row; flex-wrap: wrap; gap: 0 var(--space-1); }
-  .play-zufall .icon { display: inline; }
-  .play-zufall .btn__label { flex: 0 0 100%; text-align: center; }
-  .play-zufall .play-zufall__label { margin-left: 0; }
-}
-@media (max-width: 399px) { .icon-joker { display: none; } }
+/* Symbole in den Aktionsknöpfen: auf Handys nie, ab 600 px immer */
+.play-actions__row .icon { display: none; }
+@media (min-width: 600px) { .play-actions__row .icon { display: inline; } }
 
 /* Karte: die einzige vollflächige Fläche der App – kräftige Kartenfarbe, alles andere ist Glas */
-.game-card { position: relative; container-type: size; width: min(100%, 38rem); height: 100%; max-height: 56rem; cursor: pointer; }
+.game-card { position: relative; container-type: size; width: min(100%, 40rem); height: 100%; max-height: 56rem; cursor: pointer; }
 .game-card .card-inner { position: relative; width: 100%; height: 100%; }
 .card-face {
   position: absolute;
@@ -211,7 +206,7 @@ button.pchip:focus-visible { outline: 3px solid var(--c-on-bg); outline-offset: 
 .kleidung-sheet__info { margin: 0; }
 
 /* Ich hab noch nie: Namenskacheln über der Leiste, Erzähl-Hinweis */
-.ihnn-wrap { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--space-2); width: min(100%, 720px); align-self: center; padding: 0 calc(var(--play-pad) + env(safe-area-inset-right)) var(--space-3) calc(var(--play-pad) + env(safe-area-inset-left)); overflow-y: auto; }
+.ihnn-wrap { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--space-2); width: 100%; padding: 0 calc(var(--play-pad) + env(safe-area-inset-right)) var(--space-3) calc(var(--play-pad) + env(safe-area-inset-left)); overflow-y: auto; }
 .ihnn-wrap:empty { display: none; }
 .ihnn-frage { margin: 0; text-align: center; }
 .ihnn-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
@@ -229,7 +224,7 @@ button.pchip:focus-visible { outline: 3px solid var(--c-on-bg); outline-offset: 
 
 /* Handy quer (z. B. 844 × 390): Karte links, Aktionen rechts */
 @media (orientation: landscape) and (max-height: 500px) {
-  .play-screen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem); grid-template-rows: auto auto auto minmax(0, 1fr); grid-template-areas: "head head" "meta meta" "chips chips" "main side"; padding-top: 0; }
+  .play-screen { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem); grid-template-rows: auto auto auto minmax(0, 1fr); grid-template-areas: "head head" "meta meta" "chips chips" "main side"; padding-top: 0; }
   .play-head { grid-area: head; padding-block: var(--space-2) var(--space-1); }
   .play-head__avatar { width: 2.25rem; height: 2.25rem; }
   .play-meta { grid-area: meta; }
@@ -237,7 +232,7 @@ button.pchip:focus-visible { outline: 3px solid var(--c-on-bg); outline-offset: 
   .pchip { min-height: 3rem; padding-block: var(--space-1); }
   .play-main { grid-area: main; padding-bottom: var(--space-2); padding-right: var(--space-3); }
   .play-side { grid-area: side; justify-content: flex-end; overflow-y: auto; padding: 0 calc(var(--play-pad) + env(safe-area-inset-right)) var(--space-2) 0; gap: var(--space-2); }
-  .play-side .footer-bar { width: 100%; border-bottom: 1px solid var(--c-glass-border); border-radius: var(--radius-l); padding: var(--space-2); box-shadow: var(--shadow-1); }
+  .play-side .footer-bar { width: 100%; padding-inline: var(--space-2); border-bottom: 1px solid var(--c-glass-border); border-radius: var(--radius-l); padding: var(--space-2); box-shadow: var(--shadow-1); }
   .ihnn-wrap { padding: 0; width: 100%; overflow-y: auto; flex: 1 1 auto; justify-content: flex-end; }
   .ihnn-tiles, .ihnn-tiles--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ihnn-frage { display: none; }
