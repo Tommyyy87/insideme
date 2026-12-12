@@ -14,8 +14,10 @@ test("kaputte gespeicherte Werte fallen auf Standard zurück", () => {
   }
 });
 
-test("kartenModus ist immer „mitgeliefert“", () => {
-  assert.equal(mergeEinstellungen({ kartenModus: "eigene" }, false).kartenModus, "mitgeliefert");
+test("kartenModus: Standard „gemischt“, gültige Werte bleiben, Unsinn fällt zurück", () => {
+  assert.equal(DEFAULT_EINSTELLUNGEN.kartenModus, "gemischt");
+  for (const m of ["gemischt", "eigene", "mitgeliefert"]) assert.equal(mergeEinstellungen({ kartenModus: m }, false).kartenModus, m);
+  assert.equal(mergeEinstellungen({ kartenModus: "alle" }, false).kartenModus, "gemischt");
 });
 
 test("gültige Werte bleiben erhalten", () => {

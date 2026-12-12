@@ -10,6 +10,7 @@ import "./ui/screens/play.js";
 import "./ui/screens/play-ihnn.js";
 import "./ui/screens/standings.js";
 import "./ui/screens/awards.js";
+import "./ui/screens/custom-cards.js";
 
 applyTheme(store.get("theme", DEFAULT_THEME_ID));
 setMotion(true);

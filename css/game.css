@@ -139,3 +139,24 @@ html.no-motion .btn.timer[data-state="fertig"] { animation: none !important; }
 .award-card-winner { font-size: 32px; font-weight: 800; }
 .center-text { text-align: center; }
 .confetti-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 50; }
+
+/* Eigene Karten */
+.cc-screen { padding-bottom: 48px; }
+.cc-top { align-items: center; gap: 24px; }
+.cc-panel { align-items: stretch; gap: 20px; }
+.cc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.cc-item { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 0; border-bottom: 2px solid color-mix(in srgb, var(--c-on-surface) 12%, transparent); }
+.cc-item.off .cc-text { opacity: 0.55; }
+.cc-text { display: flex; flex-direction: column; flex: 1 1 300px; min-width: 0; }
+.cc-main { font-size: 22px; font-weight: 700; flex: 1 1 auto; overflow-wrap: anywhere; }
+.cc-item.confirm { justify-content: space-between; }
+.cc-row { padding: 14px 0; }
+.cc-inline { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.cc-ph { gap: 12px; }
+.cc-preview .cc-pv { background: var(--c-bg); color: var(--c-on-bg); border-radius: var(--radius); padding: 20px 24px; display: flex; flex-direction: column; gap: 8px; }
+.cc-pv-text { font-size: 28px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.cc-errors:empty { display: none; }
+.cc-errors { font-weight: 700; }
+.cc-count-big { font-size: 28px; font-weight: 800; }
+.textarea { width: 100%; resize: vertical; min-height: 120px; line-height: 1.35; }
+.cc-game { align-self: flex-start; }

@@ -4,6 +4,7 @@ import { el, button } from "../dom.js";
 import { createPlayer } from "../../core/players.js";
 import { createSession } from "../../core/scoring.js";
 import { playScreenFor } from "../play-route.js";
+import { mergeCardPool, ladeEigene, artenFuerSpiel, hatKartenFuerStufe } from "../../core/customcards.js";
 
 export const DEFAULT_EINSTELLUNGEN = {
   stufe: 1,
@@ -13,7 +14,7 @@ export const DEFAULT_EINSTELLUNGEN = {
   nurPartnerAbStufe: null,
   tempo: "normal",
   strafeFrei: false,
-  kartenModus: "mitgeliefert",
+  kartenModus: "gemischt",
   ihnnFolge: "trinken",
   erzaehlAn: true,
   gemeinsamesKonto: false,
@@ -43,7 +44,7 @@ export function mergeEinstellungen(gespeichert, stufe4Frei) {
     nurPartnerAbStufe: g.nurPartnerAbStufe === null ? null : int(g.nurPartnerAbStufe, 1, maxStufe, null),
     tempo: aus(g.tempo, ["gemuetlich", "normal", "schnell"], d.tempo),
     strafeFrei: bool(g.strafeFrei, d.strafeFrei),
-    kartenModus: "mitgeliefert", // Task 9 schaltet eigene Karten frei
+    kartenModus: aus(g.kartenModus, ["gemischt", "eigene", "mitgeliefert"], d.kartenModus),
     ihnnFolge: aus(g.ihnnFolge, ["trinken", "ausziehen", "abwechselnd"], d.ihnnFolge),
     erzaehlAn: bool(g.erzaehlAn, d.erzaehlAn),
     gemeinsamesKonto: bool(g.gemeinsamesKonto, d.gemeinsamesKonto),
@@ -126,6 +127,13 @@ registerScreen("setup", (root, params = {}) => {
   let geladen = null;
   let fehler = null;
 
+  /** Kartenpool für das gewählte Spiel und den Kartenmodus; eigene Karten nur der passenden Arten. */
+  function kartenPool() {
+    const arten = artenFuerSpiel(geladen.game.id);
+    const eigene = ladeEigene(store.get("eigeneKarten", [])).filter((k) => arten.includes(k.art));
+    return mergeCardPool(geladen.karten, eigene, e.kartenModus);
+  }
+
   function zurueck() {
     go("spieler", params);
   }
@@ -135,7 +143,7 @@ registerScreen("setup", (root, params = {}) => {
     const einstellungen = { ...e, gemeinsamesKonto: e.gemeinsamesKonto && e.punkteAn && spieler.length === 2 };
     const session = createSession({ spieler, einstellungen });
     const ctx = {
-      karten: geladen.karten,
+      karten: kartenPool(),
       regeln: { stufe: e.stufe, autoSteigen: e.autoSteigen, nurPartnerAbStufe: e.nurPartnerAbStufe, tempo: e.tempo, ihnnFolge: e.ihnnFolge, erzaehlAn: e.erzaehlAn },
       rng: Math.random,
     };
@@ -202,9 +210,13 @@ registerScreen("setup", (root, params = {}) => {
       );
     }
 
-    const modus = segmented([["gemischt", "Gemischt"], ["eigene", "Nur eigene"], ["mitgeliefert", "Mitgelieferte"]], "mitgeliefert", () => {});
-    modus.querySelectorAll("button").forEach((b) => (b.disabled = true));
-    panel.append(row("Karten", modus, "Eigene Karten folgen"));
+    const modusHinweis = { gemischt: "Mitgelieferte und eigene Karten", eigene: "Nur deine eigenen Karten", mitgeliefert: "Nur die mitgelieferten Karten" }[e.kartenModus];
+    panel.append(row("Karten", segmented([["gemischt", "Gemischt"], ["eigene", "Nur eigene"], ["mitgeliefert", "Mitgelieferte"]], e.kartenModus, (v) => { e.kartenModus = v; render(); }), modusHinweis));
+    if (!hatKartenFuerStufe(kartenPool(), e.stufe)) {
+      const w = el("p", "form-error", e.kartenModus === "mitgeliefert" ? "Keine Karten für diese Stufe." : "Keine eigenen Karten für diese Stufe.");
+      w.setAttribute("role", "status");
+      panel.append(w);
+    }
     s.append(panel);
 
     const nav = el("div", "row nav");
