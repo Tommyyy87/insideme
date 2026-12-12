@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline nutzbar.
 // Bei jeder Änderung an App-Dateien VERSION erhöhen (hier und in js/version.js), sonst bleibt der alte Cache aktiv.
-const VERSION = "v1";
+const VERSION = "v1"; // bei jedem Release hier UND in js/version.js erhöhen, sonst behalten installierte iPads die alten Dateien
 const CACHE = `insideme-${VERSION}`;
 const DATEIEN = [
   "./",
@@ -27,6 +27,7 @@ const DATEIEN = [
   "js/core/saves.js",
   "js/core/scoring.js",
   "js/core/storage.js",
+  "js/core/sw-update.js",
   "js/core/themes.js",
   "js/games/ich-hab-noch-nie.js",
   "js/games/wahrheit-oder-pflicht.js",
@@ -81,10 +82,10 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(
+    caches.open(CACHE).then((cache) => cache.match(req, { ignoreSearch: true })).then(
       (treffer) =>
         treffer ||
-        fetch(req).catch(() => (req.mode === "navigate" ? caches.match("./index.html") : Response.error())),
+        fetch(req).catch(() => (req.mode === "navigate" ? caches.open(CACHE).then((cache) => cache.match("./index.html")) : Response.error())),
     ),
   );
 });

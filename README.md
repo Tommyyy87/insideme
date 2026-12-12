@@ -11,6 +11,10 @@ Live: https://tommyyy87.github.io/insideme/
 2. Teilen-Symbol antippen und **„Zum Home-Bildschirm“** wählen.
 3. Die App startet danach wie eine normale App im Vollbild und läuft offline.
 
+## Release
+
+Vor jedem Release `VERSION` in `sw.js` und in `js/version.js` erhöhen (ein Test prüft Gleichheit). Sonst behalten bereits installierte iPads die alten Dateien aus dem Cache. Neue App-Dateien müssen in `DATEIEN` in `sw.js` stehen (auch das prüft ein Test).
+
 ## Lokal entwickeln
 
 ```
