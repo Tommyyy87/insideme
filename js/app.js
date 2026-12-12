@@ -11,6 +11,7 @@ import "./ui/screens/play-ihnn.js";
 import "./ui/screens/standings.js";
 import "./ui/screens/awards.js";
 import "./ui/screens/custom-cards.js";
+import "./ui/screens/saves.js";
 
 applyTheme(store.get("theme", DEFAULT_THEME_ID));
 setMotion(true);

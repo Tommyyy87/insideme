@@ -1,6 +1,8 @@
 // Gemeinsame Bausteine der Spielbildschirme (play.js, play-ihnn.js).
 import { el, button } from "./dom.js";
 import { totalPoints } from "../core/scoring.js";
+import { store, persistent } from "./store.js";
+import { autosave } from "../core/saves.js";
 
 export const KEINE_KARTEN = "Keine passenden Karten – Stufe oder Einstellungen ändern";
 export const FLIP_VERZOEGERUNG = 650;
@@ -82,4 +84,22 @@ export function createWakeLock() {
       lock = null;
     },
   };
+}
+
+export const SPEICHER_HINWEIS = "Speichern nicht möglich – Backup erstellen";
+
+/**
+ * Sichert den laufenden Stand (siehe core/saves.js). Gibt false zurück, wenn Speichern nicht möglich war;
+ * das Spiel läuft dann weiter und der Bildschirm zeigt SPEICHER_HINWEIS.
+ */
+export function sichereSpiel({ game, einstellungen }, state) {
+  return autosave(store, { spielId: game.id, gameState: state, rundenEinstellungen: einstellungen ?? {} });
+}
+
+/** Hinweis „Speichern nicht möglich“ oder null. `fehler`: letzter Autosave fehlgeschlagen. */
+export function speicherHinweis(fehler) {
+  if (!fehler && persistent) return null;
+  const p = el("span", "pill warn", SPEICHER_HINWEIS);
+  p.setAttribute("role", "status");
+  return p;
 }

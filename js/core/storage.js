@@ -1,6 +1,9 @@
 // Schlüssel-Wert-Speicher mit JSON und Präfix. Kein direkter Zugriff auf localStorage.
 const PREFIX = "insideme.";
 
+/** Schlüssel mit Nutzdaten: jedes erfolgreiche Schreiben setzt `letzteAenderung` (Auslöser der Backup-Erinnerung). */
+export const GEAENDERTE_SCHLUESSEL = ["spieler", "gruppen", "eigeneKarten", "eigeneTitel", "rundenEinstellungen", "spielstaende"];
+
 /** In-Memory-Backend (Tests und Fallback, wenn localStorage nicht nutzbar ist). */
 export function memoryBackend() {
   const m = new Map();
@@ -11,7 +14,15 @@ export function memoryBackend() {
   };
 }
 
-export function createStore(backend) {
+export function createStore(backend, { now = () => new Date() } = {}) {
+  const markiere = (key) => {
+    if (!GEAENDERTE_SCHLUESSEL.includes(key)) return;
+    try {
+      backend.setItem(`${PREFIX}letzteAenderung`, JSON.stringify(now().toISOString()));
+    } catch {
+      /* Zeitstempel ist nur ein Hinweis */
+    }
+  };
   return {
     get(key, fallback) {
       try {
@@ -25,6 +36,7 @@ export function createStore(backend) {
     set(key, value) {
       try {
         backend.setItem(PREFIX + key, JSON.stringify(value));
+        markiere(key);
         return true;
       } catch {
         return false;
@@ -33,6 +45,7 @@ export function createStore(backend) {
     remove(key) {
       try {
         backend.removeItem(PREFIX + key);
+        markiere(key);
       } catch {
         /* ignorieren */
       }

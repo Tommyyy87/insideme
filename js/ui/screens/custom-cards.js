@@ -5,6 +5,9 @@ import { store, persistent } from "../store.js";
 import { fillText } from "../../core/deck.js";
 import { stufeName } from "../components/card.js";
 import { validateCard, newCard, parseBulk, trenneEigene, artenFuerSpiel, MAX_TEXT } from "../../core/customcards.js";
+import { exportPack, parsePack, importPack } from "../../core/backup.js";
+import { standardName } from "../../core/saves.js";
+import { speichereDatei, leseDatei } from "../datei.js";
 
 const KEY = "eigeneKarten";
 const TITEL_KEY = "eigeneTitel";
@@ -86,6 +89,7 @@ registerScreen("eigene-karten", (root) => {
   let hinweis = "";
   let speicherFehler = !persistent;
   let vorlage = {}; // zuletzt benutzte Merkmale für die nächste neue Karte
+  let paket = null; // Kartenpaket: { modus: "export" } oder { modus: "import", pack, ungueltig }
 
   const arten = () => artenFuerSpiel(spiel);
 
@@ -132,8 +136,11 @@ registerScreen("eigene-karten", (root) => {
       button("Neue Karte", () => editor(null), "btn primary"),
       button("Schnelleingabe", () => bulk(), "btn"),
       button("Eigene Titel verwalten", () => titelAnsicht(), "btn"),
+      button("Paket exportieren", () => { paket = { modus: "export" }; liste(); }, "btn"),
+      paketWahl(),
     );
     panel.append(aktionen);
+    if (paket) panel.append(paketBox());
 
     const suchfeld = el("input", "input");
     suchfeld.type = "search";
@@ -182,6 +189,82 @@ registerScreen("eigene-karten", (root) => {
       li.append(text, sw, edit, del);
       return li;
     }
+  }
+
+  // ---------- Kartenpakete ----------
+  function paketWahl() {
+    const wahl = el("label", "btn file-pick");
+    wahl.append(document.createTextNode("Paket importieren"));
+    const input = el("input");
+    input.type = "file";
+    input.accept = ".json,application/json";
+    input.setAttribute("aria-label", "Kartenpaket auswählen");
+    input.addEventListener("change", async () => {
+      const datei = input.files?.[0];
+      input.value = "";
+      if (!datei) return;
+      let r;
+      try {
+        r = parsePack(await leseDatei(datei));
+      } catch {
+        r = { ok: false, fehler: "Die Datei konnte nicht gelesen werden." };
+      }
+      if (r.ok) paket = { modus: "import", pack: r.pack, ungueltig: r.ungueltig };
+      else {
+        paket = null;
+        hinweis = `${r.fehler} Es wurde nichts verändert.`;
+      }
+      liste();
+    });
+    wahl.append(input);
+    return wahl;
+  }
+
+  function paketBox() {
+    const box = el("div", "panel sv-preview");
+    const abbrechen = button("Abbrechen", () => { paket = null; liste(); }, "btn");
+    const row = el("div", "row");
+    if (paket.modus === "export") {
+      const eigene = karten.filter((k) => arten().includes(k.art));
+      const spielName = SPIELE.find(([id]) => id === spiel)[1];
+      box.append(el("strong", "", "Paket exportieren"), el("span", "muted", `${eigene.length} ${eigene.length === 1 ? "Karte" : "Karten"} für „${spielName}“ (nur gültige, mit allen Einstellungen).`));
+      const input = el("input", "input");
+      input.type = "text";
+      input.maxLength = 60;
+      input.value = standardName(spiel);
+      input.setAttribute("aria-label", "Name des Pakets");
+      const los = button("Exportieren", async () => {
+        if (!eigene.length) { paket = null; hinweis = "Keine Karten zum Exportieren."; return liste(); }
+        const name = input.value.trim() || standardName(spiel);
+        const dateiName = `insideme-paket-${name.toLowerCase().replace(/[^a-z0-9äöüß]+/g, "-").replace(/^-|-$/g, "") || "karten"}.json`;
+        const r = await speichereDatei(dateiName, JSON.stringify(exportPack(eigene, name), null, 2));
+        paket = null;
+        hinweis = r === "abgebrochen" ? "Export abgebrochen." : r === "geteilt" ? "Paket geteilt." : `Paket „${dateiName}“ wurde heruntergeladen.`;
+        liste();
+      }, "btn primary");
+      row.append(abbrechen, los);
+      box.append(input, row);
+    } else {
+      const n = paket.pack.karten.length;
+      box.append(el("strong", "", `Paket „${paket.pack.name}“`), el("span", "", `${n} ${n === 1 ? "Karte" : "Karten"}${paket.ungueltig ? ` · ${paket.ungueltig} ungültige übersprungen` : ""}`));
+      const los = button("Hinzufügen", () => {
+        const r = importPack(store, paket.pack);
+        paket = null;
+        if (!r.ok) {
+          speicherFehler = true;
+          hinweis = r.fehler;
+        } else {
+          const g = trenneEigene(store.get(KEY, []));
+          karten = g.gueltig;
+          ungueltig = g.ungueltig;
+          hinweis = `${r.hinzugefuegt} ${r.hinzugefuegt === 1 ? "Karte" : "Karten"} hinzugefügt${r.uebersprungen ? `, ${r.uebersprungen} schon vorhanden` : ""}.`;
+        }
+        liste();
+      }, "btn primary");
+      row.append(abbrechen, los);
+      box.append(row);
+    }
+    return box;
   }
 
   // ---------- Ungültige Einträge ----------

@@ -4,7 +4,7 @@ import { createCard, stufeName } from "../components/card.js";
 import { createTimer } from "../components/timer.js";
 import { createPlayerStrip } from "../components/player-strip.js";
 import { adjustClothing } from "../../core/scoring.js";
-import { KEINE_KARTEN, FLIP_VERZOEGERUNG, kleidungVon, markiereAenderungen, renderGoalBar, renderKeineKarten, createWakeLock } from "../play-common.js";
+import { KEINE_KARTEN, FLIP_VERZOEGERUNG, kleidungVon, markiereAenderungen, renderGoalBar, renderKeineKarten, createWakeLock, sichereSpiel, speicherHinweis } from "../play-common.js";
 import { mehrheitGelogen } from "../../games/wahrheit-oder-pflicht.js";
 
 export { KEINE_KARTEN };
@@ -21,6 +21,10 @@ registerScreen("play", (root, params) => {
   let schimmer = new Set();
   let timer = null;
   let flipId = null;
+  let speicherFehler = false;
+  const sichern = () => {
+    speicherFehler = !sichereSpiel({ game, einstellungen: params.einstellungen }, state);
+  };
 
   if (state.aktuelleKarte) {
     anzeige = mod.naechsteKarte(state, null, ctx).anzeige;
@@ -58,6 +62,8 @@ registerScreen("play", (root, params) => {
     top.append(info);
     const goal = renderGoalBar(state.session);
     if (goal) top.append(goal);
+    const warn = speicherHinweis(speicherFehler);
+    if (warn) top.append(warn);
   }
 
   function renderStrip() {
@@ -70,6 +76,7 @@ registerScreen("play", (root, params) => {
           const vorher = kleidungVon(state);
           state = { ...state, session: adjustClothing(state.session, id, delta) };
           markiere(vorher);
+          sichern();
           renderStrip();
         },
         zeigePunkte: reg().punkteAn !== false && !state.session.gemeinsam,
@@ -193,6 +200,7 @@ registerScreen("play", (root, params) => {
     anzeige = null;
     phase = "idle";
     markiere(vorher);
+    sichern();
     renderTop();
     renderStrip();
     renderStage();
@@ -244,6 +252,7 @@ registerScreen("play", (root, params) => {
           state = mod.setStufe(state, n, { stufe4 });
           meldung = `Stufe gewechselt: ${stufeName(state.stufe)}`;
           phase = "idle";
+          sichern();
           renderTop();
           renderStage();
         },
@@ -253,7 +262,7 @@ registerScreen("play", (root, params) => {
   }
 
   function stoppen() {
-    go("standings", { game, mod, ctx, state, stufe4 });
+    go("standings", { game, mod, ctx, state, stufe4, einstellungen: params.einstellungen });
   }
 
   renderTop();

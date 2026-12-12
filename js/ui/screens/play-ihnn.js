@@ -4,7 +4,7 @@ import { createCard, stufeName } from "../components/card.js";
 import { createTimer } from "../components/timer.js";
 import { createPlayerStrip } from "../components/player-strip.js";
 import { adjustClothing } from "../../core/scoring.js";
-import { FLIP_VERZOEGERUNG, kleidungVon, markiereAenderungen, renderGoalBar, renderKeineKarten, createWakeLock } from "../play-common.js";
+import { FLIP_VERZOEGERUNG, kleidungVon, markiereAenderungen, renderGoalBar, renderKeineKarten, createWakeLock, sichereSpiel, speicherHinweis } from "../play-common.js";
 import { bestaetigeErzaehlung } from "../../games/ich-hab-noch-nie.js";
 
 const ERZAEHL_SEKUNDEN = 30;
@@ -22,6 +22,10 @@ registerScreen("play-ihnn", (root, params) => {
   let schimmer = new Set();
   let timer = null;
   let flipId = null;
+  let speicherFehler = false;
+  const sichern = () => {
+    speicherFehler = !sichereSpiel({ game, einstellungen: params.einstellungen }, state);
+  };
 
   const s = el("section", "screen play-screen play-ihnn");
   const top = el("div", "play-top");
@@ -52,6 +56,8 @@ registerScreen("play-ihnn", (root, params) => {
     top.append(info);
     const goal = renderGoalBar(state.session);
     if (goal) top.append(goal);
+    const warn = speicherHinweis(speicherFehler);
+    if (warn) top.append(warn);
   }
 
   function renderStrip() {
@@ -63,6 +69,7 @@ registerScreen("play-ihnn", (root, params) => {
           const vorher = kleidungVon(state);
           state = { ...state, session: adjustClothing(state.session, id, delta) };
           markiere(vorher);
+          sichern();
           renderStrip();
         },
         zeigePunkte: reg().punkteAn !== false && !state.session.gemeinsam,
@@ -140,6 +147,7 @@ registerScreen("play-ihnn", (root, params) => {
     anzeige = null;
     getroffen = new Set();
     markiere(vorher);
+    sichern();
     renderStrip();
     if (res.erzaehler) {
       erzaehlerId = res.erzaehler;
@@ -169,6 +177,7 @@ registerScreen("play-ihnn", (root, params) => {
       button(`Erzählt${punkte}`, () => {
         state = { ...state, session: bestaetigeErzaehlung(state.session, erzaehlerId) };
         meldung = reg().punkteAn !== false ? `${name} bekommt 2 Punkte fürs Erzählen` : `${name} hat erzählt`;
+        sichern();
         renderStrip();
         naechste();
       }, "btn primary big"),
@@ -187,6 +196,7 @@ registerScreen("play-ihnn", (root, params) => {
         onStufe: (n) => {
           state = mod.setStufe(state, n, { stufe4 });
           meldung = `Stufe gewechselt: ${stufeName(state.stufe)}`;
+          sichern();
           ziehen();
         },
         onEnde: () => go("awards", { session: state.session }),
@@ -195,7 +205,7 @@ registerScreen("play-ihnn", (root, params) => {
   }
 
   function stoppen() {
-    go("standings", { game, mod, ctx, state, stufe4 });
+    go("standings", { game, mod, ctx, state, stufe4, einstellungen: params.einstellungen });
   }
 
   renderStrip();

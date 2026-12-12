@@ -160,3 +160,21 @@ html.no-motion .btn.timer[data-state="fertig"] { animation: none !important; }
 .cc-count-big { font-size: 28px; font-weight: 800; }
 .textarea { width: 100%; resize: vertical; min-height: 120px; line-height: 1.35; }
 .cc-game { align-self: flex-start; }
+
+/* Spielstände, Backup, Banner */
+.pill.warn { background: transparent; border: 2px solid var(--c-on-bg); color: var(--c-on-bg); }
+.banner { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; padding: 24px 28px; text-align: left; }
+.banner-text { display: flex; flex-direction: column; gap: 6px; flex: 1 1 320px; font-size: 24px; }
+.banner-text strong { font-size: 28px; }
+.resume-banner { border: 4px solid var(--c-accent); }
+.save-box { align-items: stretch; gap: 16px; }
+.sv-screen { padding-bottom: 48px; }
+.sv-panel { align-items: stretch; gap: 20px; }
+.sv-item { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 0; border-bottom: 2px solid color-mix(in srgb, var(--c-on-surface) 12%, transparent); }
+.sv-item .cc-text { flex: 1 1 320px; }
+.sv-status { font-weight: 700; }
+.file-pick { position: relative; overflow: hidden; }
+.file-pick input[type="file"] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; font-size: 0; }
+.sv-preview { background: color-mix(in srgb, var(--c-on-surface) 8%, transparent); align-items: stretch; gap: 12px; padding: 20px 24px; border-radius: var(--radius); }
+.panel--form .file-pick { border: 3px solid var(--c-on-surface); background: transparent; }
+.file-pick { justify-content: center; text-align: center; }

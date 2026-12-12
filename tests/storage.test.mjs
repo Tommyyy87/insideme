@@ -65,3 +65,24 @@ test("pickBackend: alles in Ordnung → localStorage, persistent", () => {
   assert.equal(r.backend, m);
   assert.equal(m.getItem("insideme.__probe"), null);
 });
+
+test("letzteAenderung wird nur bei Nutzdaten-Schlüsseln gesetzt, mit Uhr aus den Optionen", () => {
+  const b = memoryBackend();
+  const s = createStore(b, { now: () => new Date("2026-12-12T10:00:00Z") });
+  for (const k of ["spieler", "gruppen", "eigeneKarten", "eigeneTitel", "rundenEinstellungen", "spielstaende"]) {
+    s.remove("letzteAenderung");
+    assert.equal(s.set(k, []), true);
+    assert.equal(s.get("letzteAenderung", null), "2026-12-12T10:00:00.000Z", k);
+  }
+  s.remove("letzteAenderung");
+  for (const k of ["theme", "stufe4", "ageOk", "laufend", "letztesBackup"]) s.set(k, 1);
+  assert.equal(s.get("letzteAenderung", null), null);
+});
+
+test("fehlgeschlagenes Schreiben setzt letzteAenderung nicht", () => {
+  const b = memoryBackend();
+  const kaputt = { ...b, setItem() { throw new Error("Quota"); } };
+  const s = createStore(kaputt, { now: () => new Date("2026-12-12T10:00:00Z") });
+  assert.equal(s.set("spieler", []), false);
+  assert.equal(s.get("letzteAenderung", null), null);
+});

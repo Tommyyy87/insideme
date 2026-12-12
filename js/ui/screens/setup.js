@@ -4,69 +4,17 @@ import { el, button } from "../dom.js";
 import { createPlayer } from "../../core/players.js";
 import { createSession } from "../../core/scoring.js";
 import { playScreenFor } from "../play-route.js";
-import { mergeCardPool, ladeEigene, artenFuerSpiel, hatKartenFuerStufe } from "../../core/customcards.js";
+import { archiviereLaufend } from "../../core/saves.js";
+import { hatKartenFuerStufe } from "../../core/customcards.js";
+import { ladeSpielDaten, baueKontext, DEFAULT_EINSTELLUNGEN, mergeEinstellungen } from "../game-loader.js";
 
-export const DEFAULT_EINSTELLUNGEN = {
-  stufe: 1,
-  autoSteigen: false,
-  punkteAn: true,
-  jokerProPerson: 3,
-  nurPartnerAbStufe: null,
-  tempo: "normal",
-  strafeFrei: false,
-  kartenModus: "gemischt",
-  ihnnFolge: "trinken",
-  erzaehlAn: true,
-  gemeinsamesKonto: false,
-  ziel: 100,
-  belohnung: "",
-};
+export { DEFAULT_EINSTELLUNGEN, mergeEinstellungen };
 
 const STUFEN = [
   [1, "1 Warm-up"],
   [2, "2 Flirt"],
   [3, "3 Heiß"],
 ];
-
-/** Fügt gespeicherte Werte mit Standardwerten zusammen; ungültiges fällt auf den Standard zurück. */
-export function mergeEinstellungen(gespeichert, stufe4Frei) {
-  const g = gespeichert && typeof gespeichert === "object" && !Array.isArray(gespeichert) ? gespeichert : {};
-  const d = DEFAULT_EINSTELLUNGEN;
-  const maxStufe = stufe4Frei ? 4 : 3;
-  const int = (v, lo, hi, fb) => (Number.isInteger(v) && v >= lo && v <= hi ? v : fb);
-  const bool = (v, fb) => (typeof v === "boolean" ? v : fb);
-  const aus = (v, liste, fb) => (liste.includes(v) ? v : fb);
-  return {
-    stufe: int(Math.min(g.stufe, maxStufe), 1, maxStufe, d.stufe), // Stufe 4 ohne Freischaltung -> 3
-    autoSteigen: bool(g.autoSteigen, d.autoSteigen),
-    punkteAn: bool(g.punkteAn, d.punkteAn),
-    jokerProPerson: int(g.jokerProPerson, 0, 10, d.jokerProPerson),
-    nurPartnerAbStufe: g.nurPartnerAbStufe === null ? null : int(g.nurPartnerAbStufe, 1, maxStufe, null),
-    tempo: aus(g.tempo, ["gemuetlich", "normal", "schnell"], d.tempo),
-    strafeFrei: bool(g.strafeFrei, d.strafeFrei),
-    kartenModus: aus(g.kartenModus, ["gemischt", "eigene", "mitgeliefert"], d.kartenModus),
-    ihnnFolge: aus(g.ihnnFolge, ["trinken", "ausziehen", "abwechselnd"], d.ihnnFolge),
-    erzaehlAn: bool(g.erzaehlAn, d.erzaehlAn),
-    gemeinsamesKonto: bool(g.gemeinsamesKonto, d.gemeinsamesKonto),
-    ziel: int(g.ziel, 10, 1000, d.ziel),
-    belohnung: typeof g.belohnung === "string" ? g.belohnung.slice(0, 200) : d.belohnung,
-  };
-}
-
-async function ladeSpiel(id) {
-  const res = await fetch("./data/games.json");
-  if (!res.ok) throw new Error("Spieleliste nicht ladbar");
-  const game = (await res.json()).find((g) => g.id === id);
-  if (!game) throw new Error("Unbekanntes Spiel");
-  const [mod, karten] = await Promise.all([
-    import(new URL(game.modul, document.baseURI).href),
-    fetch(game.karten).then((r) => {
-      if (!r.ok) throw new Error("Karten nicht ladbar");
-      return r.json();
-    }),
-  ]);
-  return { game, mod, karten };
-}
 
 function segmented(options, value, onPick) {
   const row = el("div", "chips");
@@ -127,12 +75,8 @@ registerScreen("setup", (root, params = {}) => {
   let geladen = null;
   let fehler = null;
 
-  /** Kartenpool für das gewählte Spiel und den Kartenmodus; eigene Karten nur der passenden Arten. */
-  function kartenPool() {
-    const arten = artenFuerSpiel(geladen.game.id);
-    const eigene = ladeEigene(store.get("eigeneKarten", [])).filter((k) => arten.includes(k.art));
-    return mergeCardPool(geladen.karten, eigene, e.kartenModus);
-  }
+  /** Spielkontext (mod + ctx) für die gewählten Einstellungen; derselbe Aufbau wie beim Fortsetzen. */
+  const kontext = () => baueKontext(geladen, e, { store });
 
   function zurueck() {
     go("spieler", params);
@@ -140,14 +84,11 @@ registerScreen("setup", (root, params = {}) => {
 
   function los() {
     store.set("rundenEinstellungen", e);
+    archiviereLaufend(store); // ein noch nicht beendetes Spiel geht durch die neue Runde nicht verloren
     const einstellungen = { ...e, gemeinsamesKonto: e.gemeinsamesKonto && e.punkteAn && spieler.length === 2 };
     const session = createSession({ spieler, einstellungen });
-    const ctx = {
-      karten: kartenPool(),
-      regeln: { stufe: e.stufe, autoSteigen: e.autoSteigen, nurPartnerAbStufe: e.nurPartnerAbStufe, tempo: e.tempo, ihnnFolge: e.ihnnFolge, erzaehlAn: e.erzaehlAn },
-      rng: Math.random,
-    };
-    go(playScreenFor(geladen.game), { game: geladen.game, mod: geladen.mod, ctx, state: geladen.mod.start(session, ctx), stufe4: stufe4Frei });
+    const { game, mod, ctx } = kontext();
+    go(playScreenFor(game), { game, mod, ctx, state: mod.start(session, ctx), stufe4: stufe4Frei, einstellungen: e });
   }
 
   function render() {
@@ -212,7 +153,7 @@ registerScreen("setup", (root, params = {}) => {
 
     const modusHinweis = { gemischt: "Mitgelieferte und eigene Karten", eigene: "Nur deine eigenen Karten", mitgeliefert: "Nur die mitgelieferten Karten" }[e.kartenModus];
     panel.append(row("Karten", segmented([["gemischt", "Gemischt"], ["eigene", "Nur eigene"], ["mitgeliefert", "Mitgelieferte"]], e.kartenModus, (v) => { e.kartenModus = v; render(); }), modusHinweis));
-    if (!hatKartenFuerStufe(kartenPool(), e.stufe)) {
+    if (!hatKartenFuerStufe(kontext().ctx.karten, e.stufe)) {
       const w = el("p", "form-error", e.kartenModus === "mitgeliefert" ? "Keine Karten für diese Stufe." : "Keine eigenen Karten für diese Stufe.");
       w.setAttribute("role", "status");
       panel.append(w);
@@ -224,7 +165,7 @@ registerScreen("setup", (root, params = {}) => {
     s.append(nav);
   }
 
-  ladeSpiel(params.spiel)
+  ladeSpielDaten(params.spiel)
     .then((g) => { geladen = g; })
     .catch((err) => { fehler = `Dieses Spiel ist noch nicht verfügbar (${err.message}).`; })
     .finally(render);

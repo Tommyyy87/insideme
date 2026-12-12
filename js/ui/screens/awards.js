@@ -2,6 +2,7 @@
 import { registerScreen, go } from "../router.js";
 import { el, button } from "../dom.js";
 import { store } from "../store.js";
+import { clearAutosave } from "../../core/saves.js";
 import { computeAwards } from "../../core/awards.js";
 import { startConfetti, bewegungAus } from "../components/confetti.js";
 
@@ -221,7 +222,7 @@ registerScreen("awards", (root, params) => {
       liste.append(karte);
     }
     const nav = el("div", "row nav");
-    nav.append(button("Zur Startseite", () => go("home"), "btn primary big"));
+    nav.append(button("Zur Startseite", () => { clearAutosave(store); go("home"); }, "btn primary big")); // Spiel ist zu Ende: kein „Fortsetzen“ mehr
     zeige(kopf, liste, nav);
   }
 
