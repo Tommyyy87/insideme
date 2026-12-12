@@ -184,3 +184,15 @@ select.input { padding-right: var(--space-3); }
 .panel--form .btn:not(.primary) { background: transparent; border: 1.5px solid var(--c-glass-border); }
 .panel--form .btn.chip[aria-pressed="true"] { background: var(--c-accent); color: var(--c-on-accent); border-color: transparent; }
 .player-form { gap: var(--space-4); }
+
+/* Kleine Handys: Info-Karten-Knöpfe untereinander, kompaktere Spielkarten; kurze Bildschirme: Inhalt oben */
+@media (max-width: 420px) {
+  .info-card__actions { flex-direction: column; }
+  .info-card__actions > .btn { flex: 0 0 auto; width: 100%; min-height: var(--touch); }
+}
+@media (max-width: 400px) {
+  .glass.start-game { gap: var(--space-3); padding: var(--space-4); }
+  .start-game > .icon-disc { width: 3rem; height: 3rem; }
+  .start-game__title { font-size: 1.375rem; }
+}
+@media (max-height: 819px) { .home-col { margin-block: var(--space-3) auto; } }

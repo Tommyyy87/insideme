@@ -109,7 +109,9 @@
 .vote-q { margin: 0; font-size: var(--fs-xl); line-height: 1.2; }
 
 /* Zwischenstand */
+.standings-screen { max-width: 720px; }
 .goal-panel { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-radius: var(--radius-l); text-align: center; }
+.goal-panel .bar { flex: 0 0 auto; background: color-mix(in srgb, var(--c-on-bg) 22%, transparent); box-shadow: inset 0 0 0 1px var(--c-glass-border); }
 .goal-panel__reward { font-weight: 700; overflow-wrap: anywhere; }
 .standing-row { box-shadow: var(--shadow-1); }
 .standing-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); color: var(--c-muted); font-size: var(--fs-sm); }
@@ -120,9 +122,6 @@
 .save-sheet { display: flex; flex-direction: column; gap: var(--space-4); }
 .save-sheet__actions { display: flex; gap: var(--space-3); }
 .save-sheet__actions > .btn { flex: 1 1 0; }
-@media (min-width: 760px) {
-  .standings-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
-}
 .standings-screen .footer-bar > .btn--primary { min-height: 3.5rem; }
 
 @media (orientation: portrait) {

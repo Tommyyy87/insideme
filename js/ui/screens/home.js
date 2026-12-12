@@ -21,7 +21,7 @@ async function loadGames() {
 }
 
 /** Runde Symbolfläche (Akzent) – der einzige Akzent-Fleck auf Karten. */
-function badgeKreis(name, extra = "") {
+function badgeKreis(name, extra = "") { // extra: "icon-disc--quiet" = Glas statt Akzent
   const k = el("span", `icon-disc ${extra}`.trim());
   k.append(icon(name, { size: 26 }));
   return k;
@@ -59,6 +59,11 @@ function spielKarte(g, index) {
   return b;
 }
 
+/** Höchstens zwei Namen, der Rest als „+N“. */
+function namenKurz(namen) {
+  return namen.length <= 3 ? namen.join(", ") : `${namen.slice(0, 2).join(", ")} +${namen.length - 2}`;
+}
+
 /** Karte „Spiel vom … fortsetzen?“ mit Fortsetzen / Verwerfen (Verwerfen fragt nach). */
 function resumeBanner(snapshot) {
   const box = el("div", "glass info-card resume-banner");
@@ -66,13 +71,13 @@ function resumeBanner(snapshot) {
     box.replaceChildren();
     const kopf = el("div", "info-card__head");
     const text = el("div", "info-card__text");
-    text.append(el("strong", "info-card__title", `Spiel vom ${formatZeit(snapshot.zeit)} fortsetzen?`), el("span", "hint", `${spielTitel(snapshot.spielId)} \u00b7 ${snapshot.gameState.session.spieler.map((p) => p.name).join(", ")}`));
+    text.append(el("strong", "info-card__title", `Spiel vom ${formatZeit(snapshot.zeit)} fortsetzen?`), el("span", "hint", `${spielTitel(snapshot.spielId)} \u00b7 ${namenKurz(snapshot.gameState.session.spieler.map((p) => p.name))}`));
     if (fehler) {
       const f = el("span", "form-error", fehler);
       f.setAttribute("role", "alert");
       text.append(f);
     }
-    kopf.append(badgeKreis("play"), text);
+    kopf.append(badgeKreis("play", "icon-disc--quiet"), text);
     const actions = el("div", "info-card__actions");
     const weiter = button("Fortsetzen", async () => {
       weiter.disabled = true;
@@ -91,7 +96,7 @@ function resumeBanner(snapshot) {
     const kopf = el("div", "info-card__head");
     const text = el("div", "info-card__text");
     text.append(el("strong", "info-card__title", "Spiel wirklich verwerfen?"), el("span", "hint", "Der Stand dieses Spiels ist danach weg. Spielstände und Spieler bleiben erhalten."));
-    kopf.append(badgeKreis("trash"), text);
+    kopf.append(badgeKreis("trash", "icon-disc--quiet"), text);
     const actions = el("div", "info-card__actions");
     actions.append(
       button("Abbrechen", () => zeigeFrage(), "btn"),
@@ -110,7 +115,7 @@ function backupBanner() {
   const kopf = el("div", "info-card__head");
   const text = el("div", "info-card__text");
   text.append(el("strong", "info-card__title", "Zeit für ein Backup"), el("span", "hint", letztes ? `Das letzte Backup ist vom ${formatZeit(letztes)}. Seitdem hat sich etwas geändert.` : "Es gibt noch kein Backup deiner Spieler, Karten und Spielstände."));
-  kopf.append(badgeKreis("download"), text);
+  kopf.append(badgeKreis("download", "icon-disc--quiet"), text);
   const actions = el("div", "info-card__actions");
   actions.append(
     button("Backup erstellen", () => go("spielstaende"), "btn"),

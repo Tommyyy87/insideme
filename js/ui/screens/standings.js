@@ -121,7 +121,7 @@ registerScreen("standings", (root, params) => {
 
   footer.append(
     symbolKnopf("save", "Speichern", zeigeNamensfeld),
-    symbolKnopf("stop", "Beenden", () => go("awards", { session })),
+    symbolKnopf("flag", "Beenden", () => go("awards", { session })),
     button("Weiter", () => go(playScreenFor(params.game), { game: params.game, mod: params.mod, ctx: params.ctx, state, stufe4: params.stufe4, einstellungen: params.einstellungen }), "btn btn--primary big"),
   );
   root.append(app);
