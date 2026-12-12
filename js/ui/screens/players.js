@@ -2,39 +2,54 @@ import { registerScreen, go } from "../router.js";
 import { store, persistent } from "../store.js";
 import { createPlayer, validatePlayer, setPair } from "../../core/players.js";
 import { bestaetige } from "../bestaetigen.js";
+import { el, button } from "../dom.js";
+import { icon } from "../icons.js";
+import { screen, segmented, stepper, sheet } from "../layout.js";
 
-const GENDER_LABEL = { m: "männlich", w: "weiblich", d: "divers" };
 const GENDERS = ["m", "w", "d"];
+// Symbol als Text (mit sprechendem Namen für Screenreader), nie als Emoji-Bild.
+const GENDER = {
+  w: { symbol: "♀", name: "weiblich", frau: "Frau", plural: "Frauen" },
+  m: { symbol: "♂", name: "männlich", frau: "Mann", plural: "Männer" },
+  d: { symbol: "⚧", name: "divers", frau: "Divers", plural: "Divers" },
+};
+const REIHE = ["w", "m", "d"];
 export const SAVE_FAIL_HINT = "Speichern nicht möglich – Backup erstellen";
 
-function el(tag, cls, text) {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
+function symbol(g) {
+  const s = el("span", "gender-sym", GENDER[g]?.symbol ?? "?");
+  s.setAttribute("aria-label", GENDER[g]?.name ?? "unbekannt");
+  s.setAttribute("role", "img");
+  return s;
 }
 
-function button(label, onClick, cls = "btn") {
-  const b = el("button", cls, label);
-  b.type = "button";
-  b.addEventListener("click", onClick);
-  return b;
+function field(label, control, { inline = false } = {}) {
+  const wrap = el("div", inline ? "field field--inline" : "field");
+  wrap.append(el("span", "label", label), control);
+  return wrap;
 }
 
-function chips(options, selected, onToggle) {
-  const row = el("div", "chips");
-  for (const o of options) {
-    const b = button(GENDER_LABEL[o] ?? o, () => onToggle(o), "btn chip");
-    b.setAttribute("aria-pressed", String(selected.includes(o)));
+/** Mehrfachauswahl als Chips (aria-pressed); onChange(neueListe). */
+function mehrfachChips(selected, onChange) {
+  const row = el("div", "chips chips--fill");
+  let aktuell = [...selected];
+  for (const g of REIHE) {
+    const b = el("button", "btn chip");
+    b.type = "button";
+    const zeige = () => {
+      const an = aktuell.includes(g);
+      b.setAttribute("aria-pressed", String(an));
+      b.replaceChildren(symbol(g), el("span", "", GENDER[g].plural));
+    };
+    b.addEventListener("click", () => {
+      aktuell = aktuell.includes(g) ? aktuell.filter((x) => x !== g) : [...aktuell, g];
+      zeige();
+      onChange(aktuell);
+    });
+    zeige();
     row.append(b);
   }
   return row;
-}
-
-function field(label, control) {
-  const wrap = el("div", "field");
-  wrap.append(el("span", "label", label), control);
-  return wrap;
 }
 
 registerScreen("spieler", (root, params = {}) => {
@@ -47,8 +62,6 @@ registerScreen("spieler", (root, params = {}) => {
     spielerIds: Array.isArray(g.spielerIds) ? g.spielerIds : [],
   }));
   let selected = new Set(players.map((p) => p.id)); // „heute dabei“
-  let draft = null; // Formular: neuer oder bearbeiteter Spieler
-  let errors = [];
   let saveFailed = !persistent;
 
   const persist = (key, value) => {
@@ -57,23 +70,9 @@ registerScreen("spieler", (root, params = {}) => {
   const savePlayers = () => persist("spieler", players);
   const saveGroups = () => persist("gruppen", groups);
 
-  function submitDraft() {
-    draft.name = draft.name.trim();
-    errors = validatePlayer(draft);
-    if (errors.length) return render();
-    const isNew = !players.some((p) => p.id === draft.id);
-    const { paarMit, ...rest } = draft;
-    if (isNew) {
-      players = [...players, { ...rest, paarMit: null }];
-      selected.add(draft.id);
-    } else {
-      players = players.map((p) => (p.id === draft.id ? { ...rest, paarMit: p.paarMit } : p));
-    }
-    players = setPair(players, draft.id, paarMit ?? null);
-    savePlayers();
-    draft = null;
-    render();
-  }
+  const { root: app, body, footer } = screen({ title: "Wer spielt heute?", back: () => go("home") });
+  app.classList.add("players-screen");
+  root.append(app);
 
   function removePlayer(id) {
     players = players.filter((p) => p.id !== id).map((p) => (p.paarMit === id ? { ...p, paarMit: null } : p));
@@ -81,187 +80,242 @@ registerScreen("spieler", (root, params = {}) => {
     groups = groups.map((g) => ({ ...g, spielerIds: g.spielerIds.filter((x) => x !== id) }));
     savePlayers();
     saveGroups();
-    render();
   }
 
-  function renderForm() {
-    const form = el("form", "panel panel--form player-form");
+  /** Bottom-Sheet für neuen oder vorhandenen Spieler. */
+  function oeffneFormular(start) {
+    const draft = { ...start, mag: [...start.mag] };
+    const istNeu = !players.some((p) => p.id === draft.id);
+    let dlg = null;
+
+    const form = el("form", "form-sheet");
     form.noValidate = true;
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      submitDraft();
-    });
-    form.append(el("h2", "", players.some((p) => p.id === draft.id) ? "Spieler bearbeiten" : "Neuer Spieler"));
 
     const name = el("input", "input");
     name.type = "text";
     name.value = draft.name;
     name.placeholder = "Name";
     name.autocomplete = "off";
+    name.enterKeyHint = "done";
     name.addEventListener("input", () => (draft.name = name.value));
     form.append(field("Name", name));
 
+    const geschlecht = segmented({
+      options: REIHE.map((g) => ({ value: g, label: `${GENDER[g].symbol} ${GENDER[g].frau}` })),
+      value: draft.geschlecht,
+      onChange: (g) => (draft.geschlecht = g),
+    });
+    [...geschlecht.querySelectorAll(".seg__item")].forEach((b, i) => b.setAttribute("aria-label", GENDER[REIHE[i]].name));
+    form.append(field("Geschlecht", geschlecht));
+
+    form.append(field("Aufgaben mit", mehrfachChips(draft.mag, (liste) => (draft.mag = liste))));
+
     form.append(
       field(
-        "Geschlecht",
-        chips(GENDERS, [draft.geschlecht], (g) => {
-          draft.geschlecht = g;
-          render();
-        }),
-      ),
-      field(
-        "Aufgaben mit",
-        chips(GENDERS, draft.mag, (g) => {
-          draft.mag = draft.mag.includes(g) ? draft.mag.filter((x) => x !== g) : [...draft.mag, g];
-          render();
-        }),
+        "Kleidungsstücke",
+        stepper({ value: draft.kleidung, min: 0, max: 10, onChange: (v) => (draft.kleidung = v) }),
+        { inline: true },
       ),
     );
 
-    const counter = el("div", "counter");
-    const value = el("span", "counter-value", String(draft.kleidung));
-    value.setAttribute("aria-live", "polite");
-    const bump = (d) => {
-      draft.kleidung = Math.min(10, Math.max(0, draft.kleidung + d));
-      value.textContent = String(draft.kleidung);
-    };
-    const minus = button("−", () => bump(-1), "btn counter-btn");
-    minus.setAttribute("aria-label", "Ein Kleidungsstück weniger");
-    const plus = button("+", () => bump(1), "btn counter-btn");
-    plus.setAttribute("aria-label", "Ein Kleidungsstück mehr");
-    counter.append(minus, value, plus);
-    form.append(field("Kleidungsstücke (0–10)", counter));
-
-    const pair = el("select", "input");
+    const pair = el("select", "input input--select");
     pair.append(new Option("Keine Paarung", ""));
     for (const p of players.filter((p) => p.id !== draft.id)) pair.append(new Option(p.name, p.id));
     pair.value = draft.paarMit ?? "";
     pair.addEventListener("change", () => (draft.paarMit = pair.value || null));
     form.append(field("Paar mit", pair));
 
-    if (errors.length) {
-      const box = el("ul", "errors");
-      box.setAttribute("role", "alert");
-      for (const e of errors) box.append(el("li", "", e));
-      form.append(box);
-    }
-    const actions = el("div", "row");
-    const save = button("Speichern", () => {}, "btn primary");
+    const box = el("ul", "errors");
+    box.setAttribute("role", "alert");
+    box.hidden = true;
+    form.append(box);
+
+    const save = button("Speichern", () => {}, "btn btn--primary");
     save.type = "submit";
-    actions.append(
-      save,
-      button("Abbrechen", () => {
-        draft = null;
-        errors = [];
-        render();
-      }),
-    );
+    const actions = el("div", "form-sheet__actions");
+    actions.append(save);
+    if (!istNeu) {
+      const del = button("Löschen", async () => {
+        if (await bestaetige({ titel: `${start.name} löschen?`, text: "Der Spieler wird aus allen Gruppen entfernt. Das lässt sich nicht rückgängig machen.", ja: "Ja, löschen" })) {
+          removePlayer(start.id);
+          dlg.close();
+          render();
+        }
+      }, "btn btn--danger");
+      del.prepend(icon("trash", { size: 20 }));
+      del.setAttribute("aria-label", `${start.name} löschen`);
+      actions.prepend(del);
+    }
     form.append(actions);
-    return form;
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      draft.name = draft.name.trim();
+      name.value = draft.name;
+      const errors = validatePlayer(draft);
+      box.replaceChildren(...errors.map((t) => el("li", "", t)));
+      box.hidden = errors.length === 0;
+      if (errors.length) {
+        box.scrollIntoView?.({ block: "nearest" });
+        return;
+      }
+      const { paarMit, ...rest } = draft;
+      if (istNeu) {
+        players = [...players, { ...rest, paarMit: null }];
+        selected.add(draft.id);
+      } else {
+        players = players.map((p) => (p.id === draft.id ? { ...rest, paarMit: p.paarMit } : p));
+      }
+      players = setPair(players, draft.id, paarMit ?? null);
+      savePlayers();
+      dlg.close();
+      render(draft.id);
+    });
+
+    dlg = sheet({ title: istNeu ? "Neuer Spieler" : "Spieler bearbeiten", content: form });
   }
 
-  function renderList() {
-    const list = el("ul", "player-list");
-    for (const p of players) {
-      const li = el("li", "player-row");
-      const check = el("input");
-      check.type = "checkbox";
-      check.checked = selected.has(p.id);
-      check.setAttribute("aria-label", `${p.name} ist heute dabei`);
-      check.addEventListener("change", () => {
-        check.checked ? selected.add(p.id) : selected.delete(p.id);
-        render();
-      });
-      const partner = players.find((x) => x.id === p.paarMit);
-      const info = el(
-        "span",
-        "player-info",
-        `${p.name} · ${GENDER_LABEL[p.geschlecht]} · ${p.kleidung} Teile${partner ? ` · Paar mit ${partner.name}` : ""}`,
-      );
-      li.append(
-        check,
-        info,
-        button("Bearbeiten", () => {
-          draft = { ...p, mag: [...p.mag] };
-          errors = [];
-          render();
-        }),
-        button("Löschen", async () => {
-          if (await bestaetige({ titel: `${p.name} löschen?`, text: "Der Spieler wird aus allen Gruppen entfernt. Das lässt sich nicht rückgängig machen.", ja: "Ja, löschen" })) removePlayer(p.id);
-        }),
-      );
-      list.append(li);
-    }
-    return list;
+  function oeffneGruppeSpeichern() {
+    let dlg = null;
+    const form = el("form", "form-sheet");
+    form.noValidate = true;
+    const input = el("input", "input");
+    input.type = "text";
+    input.placeholder = "Name der Gruppe";
+    input.maxLength = 40;
+    input.autocomplete = "off";
+    form.append(field("Name der Gruppe", input), el("p", "hint", `Gespeichert wird die aktuelle Auswahl (${selected.size} Spieler).`));
+    const meldung = el("p", "form-error");
+    meldung.setAttribute("role", "alert");
+    meldung.hidden = true;
+    const save = button("Gruppe speichern", () => {}, "btn btn--primary");
+    save.type = "submit";
+    const actions = el("div", "form-sheet__actions");
+    actions.append(save);
+    form.append(meldung, actions);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const n = input.value.trim();
+      if (!n || selected.size === 0) {
+        meldung.textContent = !n ? "Bitte einen Namen eingeben." : "Wähle zuerst mindestens einen Spieler aus.";
+        meldung.hidden = false;
+        return;
+      }
+      groups = [...groups.filter((g) => g.name !== n), { name: n, spielerIds: [...selected] }];
+      saveGroups();
+      dlg.close();
+      render();
+    });
+    dlg = sheet({ title: "Auswahl als Gruppe speichern", content: form });
   }
 
-  function renderGroups() {
-    const box = el("div", "panel panel--form groups");
-    box.append(el("h2", "", "Spielergruppen"));
+  function gruppenLeiste() {
+    const wrap = el("div", "group-bar");
+    wrap.setAttribute("role", "group");
+    wrap.setAttribute("aria-label", "Spielergruppen");
     for (const g of groups) {
-      const row = el("div", "row");
-      row.append(
-        button(`${g.name} laden`, () => {
-          selected = new Set(g.spielerIds.filter((id) => players.some((p) => p.id === id)));
-          render();
-        }),
-        button("Löschen", () => {
-          groups = groups.filter((x) => x !== g);
-          saveGroups();
-          render();
-        }),
-      );
-      box.append(row);
-    }
-    const row = el("div", "row");
-    const nameInput = el("input", "input");
-    nameInput.placeholder = "Name der Gruppe";
-    row.append(
-      nameInput,
-      button("Auswahl als Gruppe speichern", () => {
-        const name = nameInput.value.trim();
-        if (!name || selected.size === 0) return;
-        groups = [...groups.filter((g) => g.name !== name), { name, spielerIds: [...selected] }];
+      const chip = el("div", "group-chip");
+      const laden = button(g.name, () => {
+        selected = new Set(g.spielerIds.filter((id) => players.some((p) => p.id === id)));
+        render();
+      }, "group-chip__load");
+      laden.setAttribute("aria-label", `${g.name} laden`);
+      const weg = el("button", "group-chip__del");
+      weg.type = "button";
+      weg.setAttribute("aria-label", `${g.name} löschen`);
+      weg.append(icon("close", { size: 16 }));
+      weg.addEventListener("click", () => {
+        groups = groups.filter((x) => x !== g);
         saveGroups();
         render();
-      }),
-    );
-    box.append(row);
-    return box;
+      });
+      chip.append(laden, weg);
+      wrap.append(chip);
+    }
+    const neu = el("button", "btn chip chip--dashed");
+    neu.type = "button";
+    neu.append(icon("plus", { size: 16 }), el("span", "", "Als Gruppe merken"));
+    neu.addEventListener("click", oeffneGruppeSpeichern);
+    wrap.append(neu);
+    return wrap;
   }
 
-  function render() {
-    const s = el("section", "screen players-screen");
+  function spielerZeile(p) {
+    const li = el("li", "list-row player-row");
+    const main = el("button", "player-row__main");
+    main.type = "button";
+    main.dataset.id = p.id;
+    main.setAttribute("aria-label", `${p.name} bearbeiten`);
+    const partner = players.find((x) => x.id === p.paarMit);
+    const text = el("span", "list-row__main");
+    text.append(el("span", "list-row__title", p.name));
+    const meta = el("span", "player-meta");
+    const teile = el("span", "player-meta__item");
+    teile.setAttribute("aria-label", `${p.kleidung} Kleidungsstücke`);
+    teile.append(icon("hanger", { size: 16 }), el("span", "", String(p.kleidung)));
+    meta.append(symbol(p.geschlecht), teile);
+    if (partner) meta.append(el("span", "player-meta__partner", `Paar mit ${partner.name}`));
+    text.append(meta);
+    main.append(el("span", "avatar", [...String(p.name).trim()][0] ?? "?"), text);
+    main.addEventListener("click", () => oeffneFormular(p));
+
+    const dabei = selected.has(p.id);
+    const check = el("button", "check-disc");
+    check.type = "button";
+    check.setAttribute("aria-pressed", String(dabei));
+    check.setAttribute("aria-label", `${p.name} ist heute dabei`);
+    check.append(icon("check", { size: 22 }));
+    check.addEventListener("click", () => {
+      dabei ? selected.delete(p.id) : selected.add(p.id);
+      render();
+      app.querySelector(`.player-row__main[data-id="${CSS.escape(p.id)}"]`)?.parentElement.querySelector(".check-disc")?.focus();
+    });
+    li.append(main, check);
+    return li;
+  }
+
+  function render(fokusId = null) {
+    const scroll = body.scrollTop;
+    body.replaceChildren();
+    footer.replaceChildren();
+
     if (saveFailed) {
       const hint = el("div", "hint-bar", SAVE_FAIL_HINT);
       hint.setAttribute("role", "status");
-      s.append(hint);
+      body.append(hint);
     }
-    s.append(el("h1", "title", "Wer spielt heute?"));
-    if (draft) {
-      s.append(renderForm());
+
+    if (players.length || groups.length) body.append(gruppenLeiste());
+
+    if (players.length) {
+      const n = selected.size;
+      const status = el("p", "hint players-status", `${n} von ${players.length} dabei${n < 2 ? " – mindestens 2 Spieler wählen" : ""}`);
+      status.setAttribute("aria-live", "polite");
+      body.append(status);
+      const list = el("ul", "list player-list");
+      list.setAttribute("aria-label", "Spieler");
+      for (const p of players) list.append(spielerZeile(p));
+      body.append(list);
     } else {
-      const panel = el("div", "panel panel--form");
-      panel.append(players.length ? renderList() : el("p", "muted", "Noch keine Spieler. Lege mindestens zwei an."));
-      panel.append(
-        button("Spieler hinzufügen", () => {
-          draft = createPlayer({ name: "", geschlecht: "d" });
-          errors = [];
-          render();
-        }),
-      );
-      s.append(panel, renderGroups());
+      const leer = el("div", "glass empty-card");
+      const disc = el("span", "icon-disc icon-disc--quiet icon-disc--lg");
+      disc.append(icon("users", { size: 28 }));
+      leer.append(disc, el("p", "empty-card__text", "Noch keine Spieler. Lege mindestens zwei an."));
+      body.append(leer);
     }
-    const nav = el("div", "row nav");
-    nav.append(button("Zurück", () => go("home")));
-    if (!draft) {
-      const next = button(`Weiter (${selected.size} dabei)`, () => go("setup", { ...params, spielerIds: [...selected] }), "btn primary");
-      next.disabled = selected.size < 2;
-      nav.append(next);
-      if (selected.size < 2) nav.append(el("span", "muted", "Mindestens 2 Spieler wählen."));
-    }
-    s.append(nav);
-    root.replaceChildren(s);
+
+    const neu = el("button", "btn btn--dashed add-player");
+    neu.type = "button";
+    neu.append(icon("plus", { size: 20 }), el("span", "", "Spieler hinzufügen"));
+    neu.addEventListener("click", () => oeffneFormular(createPlayer({ name: "", geschlecht: "d" })));
+    body.append(neu);
+
+    const next = button(`Weiter (${selected.size} Spieler)`, () => go("setup", { ...params, spielerIds: [...selected] }), "btn btn--primary big");
+    next.disabled = selected.size < 2;
+    footer.append(next);
+
+    body.scrollTop = scroll;
+    if (fokusId) app.querySelector(`.player-row__main[data-id="${CSS.escape(fokusId)}"]`)?.focus();
   }
 
   render();

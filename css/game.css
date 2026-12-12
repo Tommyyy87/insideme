@@ -1,14 +1,10 @@
 /* Einrichten, Spielbildschirm, Zwischenstand, Preisverleihung, Eigene Karten, Spielstände. Farben nur über Variablen. */
 
 /* Runde einrichten */
-.setup-screen { padding-bottom: var(--space-7); }
-.setup-panel { align-items: stretch; gap: 0; padding: var(--space-2) var(--space-5); }
 .setup-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; padding: var(--space-4) 0; border-bottom: 1px solid var(--c-glass-border); }
 .setup-row:last-child { border-bottom: 0; }
 .setup-label { display: flex; flex-direction: column; flex: 1 1 14rem; min-width: 0; gap: 2px; }
 .setup-label .label { font-size: var(--fs-md); font-weight: 700; }
-.setup-panel .btn.switch { min-width: 5.5rem; }
-.setup-panel .input { min-width: min(100%, 16rem); }
 
 /* Spielbildschirm */
 .play-screen { gap: var(--space-3); max-width: 1100px; }

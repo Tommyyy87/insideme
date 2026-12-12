@@ -97,7 +97,7 @@ export function toggle({ label, hint, checked = false, onChange }) {
 }
 
 /** Zahlen-Stepper mit − und +. onChange(neuerWert). */
-export function stepper({ value, min, max, onChange }) {
+export function stepper({ value, min, max, step = 1, onChange }) {
   const root = el("div", "stepper");
   const minus = el("button", "btn btn--ghost btn--icon");
   const plus = el("button", "btn btn--ghost btn--icon");
@@ -115,7 +115,7 @@ export function stepper({ value, min, max, onChange }) {
     plus.disabled = aktuell >= max;
   };
   const aendere = (d) => {
-    const neu = Math.min(max, Math.max(min, aktuell + d));
+    const neu = Math.min(max, Math.max(min, aktuell + d * step));
     if (neu === aktuell) return;
     aktuell = neu;
     zeige();
