@@ -4,7 +4,7 @@ import { createCard, stufeName } from "../components/card.js";
 import { createTimer } from "../components/timer.js";
 import { createPlayerStrip } from "../components/player-strip.js";
 import { adjustClothing } from "../../core/scoring.js";
-import { FLIP_VERZOEGERUNG, kleidungVon, markiereAenderungen, renderGoalBar, renderKeineKarten, createWakeLock, sichereSpiel, speicherHinweis } from "../play-common.js";
+import { FLIP_VERZOEGERUNG, kleidungVon, markiereAenderungen, renderGoalBar, renderKeineKarten, mitZielMeldung, createWakeLock, sichereSpiel, speicherHinweis } from "../play-common.js";
 import { bestaetigeErzaehlung } from "../../games/ich-hab-noch-nie.js";
 
 const ERZAEHL_SEKUNDEN = 30;
@@ -140,11 +140,13 @@ registerScreen("play-ihnn", (root, params) => {
   function weiterGeklickt() {
     const vorher = kleidungVon(state);
     const stufeVorher = state.stufe;
+    const sessionVorher = state.session;
     const res = mod.abschliessen(state, { getroffenIds: [...getroffen] }, ctx);
     if (res.state === state) return;
     state = res.state;
     meldung = res.meldung;
     if (state.stufe !== stufeVorher) meldung += ` · Neue Stufe: ${stufeName(state.stufe)}`;
+    meldung = mitZielMeldung(meldung, sessionVorher, state.session);
     anzeige = null;
     getroffen = new Set();
     markiere(vorher);
@@ -176,8 +178,9 @@ registerScreen("play-ihnn", (root, params) => {
     const punkte = reg().punkteAn !== false ? " (+2)" : "";
     actions.append(
       button(`Erzählt${punkte}`, () => {
+        const sessionVorher = state.session;
         state = { ...state, session: bestaetigeErzaehlung(state.session, erzaehlerId) };
-        meldung = reg().punkteAn !== false ? `${name} bekommt 2 Punkte fürs Erzählen` : `${name} hat erzählt`;
+        meldung = mitZielMeldung(reg().punkteAn !== false ? `${name} bekommt 2 Punkte fürs Erzählen` : `${name} hat erzählt`, sessionVorher, state.session);
         sichern();
         renderStrip();
         naechste();

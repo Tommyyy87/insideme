@@ -1,6 +1,6 @@
 // Gemeinsame Bausteine der Spielbildschirme (play.js, play-ihnn.js).
 import { el, button } from "./dom.js";
-import { totalPoints } from "../core/scoring.js";
+import { totalPoints, zielNeuErreicht, zielMeldung } from "../core/scoring.js";
 import { store, persistent } from "./store.js";
 import { autosave } from "../core/saves.js";
 
@@ -18,6 +18,11 @@ export function markiereAenderungen(session, vorher) {
     if (vorher[p.id] > 0 && p.kleidung === 0) schimmer.add(p.id);
   }
   return { pop, schimmer };
+}
+
+/** Hängt „Geschafft! Belohnung: …“ an die Meldung, wenn dieser Zug das gemeinsame Ziel erstmals erreicht hat. */
+export function mitZielMeldung(meldung, vorherSession, nachherSession) {
+  return zielNeuErreicht(vorherSession, nachherSession) ? [meldung, zielMeldung(nachherSession)].filter(Boolean).join(" · ") : meldung;
 }
 
 /** Zielbalken für das gemeinsame Punktekonto; null ohne gemeinsames Konto. */

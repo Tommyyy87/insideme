@@ -64,3 +64,39 @@ test("setPair ignoriert sich selbst als Partner", () => {
   const ps = ["A"].map((n) => createPlayer({ name: n, geschlecht: "d", id: n }));
   assert.equal(setPair(ps, "A", "A")[0].paarMit, null);
 });
+
+import { spielbareSpieler, partnerWarnung } from "../js/core/players.js";
+
+test("createPlayer weitet ein vorhandenes, aber ungültiges mag nie aus", () => {
+  assert.deepEqual(createPlayer({ name: "A", geschlecht: "w", mag: ["w", "x", 5] }).mag, ["w"]);
+  const leer = createPlayer({ name: "A", geschlecht: "w", mag: ["x"] });
+  assert.deepEqual(leer.mag, []);
+  assert.equal(validatePlayer(leer).length, 1, "ohne gültigen Eintrag ist der Spieler ungültig");
+  assert.deepEqual(createPlayer({ name: "A", geschlecht: "w", mag: [] }).mag, []);
+  assert.deepEqual(createPlayer({ name: "A", geschlecht: "w", mag: "m" }).mag, ["m", "w", "d"], "kein Array -> Standard");
+  assert.deepEqual(createPlayer({ name: "A", geschlecht: "w" }).mag, ["m", "w", "d"]);
+});
+
+test("spielbareSpieler trennt gültige von ungültigen und nennt deren Namen", () => {
+  const roh = [
+    { id: "1", name: "Anna", geschlecht: "w", mag: ["m"], kleidung: 3 },
+    { id: "2", name: "Ben", geschlecht: "m", mag: ["q"], kleidung: 3 },
+    { id: "3", name: "  ", geschlecht: "m", mag: ["w"], kleidung: 3 },
+    { id: "4", name: "Cy", geschlecht: "m", mag: ["w"], kleidung: 99 },
+    42,
+  ];
+  const { gueltig, verworfen } = spielbareSpieler(roh);
+  assert.deepEqual(gueltig.map((p) => p.id), ["1"]);
+  assert.deepEqual(verworfen.map((v) => v.name), ["Ben", "Unbenannt", "Cy", "Unbenannt"]);
+  assert.ok(verworfen.every((v) => v.fehler.length > 0));
+  assert.deepEqual(spielbareSpieler(null), { gueltig: [], verworfen: [] });
+});
+
+test("partnerWarnung: nur bei aktivem „nur Partner“ und ohne vollständiges Paar in der Runde", () => {
+  const P = (id, paarMit = null) => createPlayer({ id, name: id, paarMit });
+  assert.equal(partnerWarnung([P("a"), P("b")], null), null);
+  assert.equal(partnerWarnung([P("a", "x"), P("b")], 2), "Niemand hat seinen Partner in der Runde – Partnerkarten fallen ab Stufe 2 weg.");
+  assert.match(partnerWarnung([P("a"), P("b")], 3), /ab Stufe 3 weg/);
+  assert.equal(partnerWarnung([P("a", "b"), P("b", "a"), P("c")], 2), null);
+  assert.equal(partnerWarnung([P("a", "b"), P("c")], 2) === null, false, "Partner b nicht dabei");
+});

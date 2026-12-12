@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createPlayer } from "../js/core/players.js";
-import { createSession, applyResult, adjustClothing, totalPoints } from "../js/core/scoring.js";
+import { createSession, applyResult, adjustClothing, totalPoints, zielNeuErreicht, zielMeldung } from "../js/core/scoring.js";
 
 const deepFreeze = (o) => {
   if (o && typeof o === "object" && !Object.isFrozen(o)) {
@@ -221,5 +221,28 @@ test("Meldungen sind kurze deutsche Texte", () => {
   assert.equal(m("erledigt", card({ stufe: 2 })), "Anna bekommt 2 Punkte");
   assert.equal(m("erledigt", card({ auszieh: { wer: "name", anzahl: 1 } })), "Anna bekommt 2 Punkte, Anna zieht ein Teil aus");
   assert.equal(m("strafe", card(), { strafeWahl: "x" }), "Anna zieht ein Teil aus");
-  assert.equal(m("gelogen"), "Anna verliert einen Punkt");
+  assert.equal(m("gelogen"), "Anna hat gelogen", "ohne Punkte wird nichts abgezogen");
+});
+
+test("gelogen: „verliert einen Punkt“ nur, wenn wirklich ein Punkt abgezogen wurde", () => {
+  const mitPunkt = applyResult(mk(), { spielerId: "a", card: card({ stufe: 2 }), ergebnis: "erledigt", zufallBonus: false }).session;
+  assert.equal(applyResult(mitPunkt, { spielerId: "a", card: card(), ergebnis: "gelogen", zufallBonus: false }).meldung, "a verliert einen Punkt");
+  assert.equal(applyResult(mk(), { spielerId: "a", card: card(), ergebnis: "gelogen", zufallBonus: false }).meldung, "a hat gelogen");
+  const aus = mk({ punkteAn: false });
+  assert.equal(applyResult(aus, { spielerId: "a", card: card(), ergebnis: "gelogen", zufallBonus: false }).meldung, "a hat gelogen");
+});
+
+test("zielNeuErreicht: nur beim Überschreiten des gemeinsamen Ziels", () => {
+  const s0 = mk({ gemeinsamesKonto: true, ziel: 4, belohnung: "Pizza" });
+  const s1 = applyResult(s0, { spielerId: "a", card: card({ stufe: 3 }), ergebnis: "erledigt", zufallBonus: false }).session; // 3
+  const s2 = applyResult(s1, { spielerId: "b", card: card({ stufe: 2 }), ergebnis: "erledigt", zufallBonus: false }).session; // 5
+  const s3 = applyResult(s2, { spielerId: "b", card: card({ stufe: 2 }), ergebnis: "erledigt", zufallBonus: false }).session; // 7
+  assert.equal(zielNeuErreicht(s0, s1), false);
+  assert.equal(zielNeuErreicht(s1, s2), true);
+  assert.equal(zielNeuErreicht(s2, s3), false, "schon erreicht");
+  assert.equal(zielMeldung(s2), "Geschafft! Belohnung: Pizza");
+  const ohneBelohnung = mk({ gemeinsamesKonto: true, ziel: 1, belohnung: "  " });
+  assert.equal(zielMeldung(ohneBelohnung), "Geschafft! Das Ziel ist erreicht.");
+  const einzeln = mk({ ziel: 1 });
+  assert.equal(zielNeuErreicht(einzeln, applyResult(einzeln, { spielerId: "a", card: card(), ergebnis: "erledigt", zufallBonus: false }).session), false, "ohne gemeinsames Konto nie");
 });

@@ -6,7 +6,9 @@ export function createPlayer(partial = {}) {
     id: partial.id ?? globalThis.crypto.randomUUID(),
     name: partial.name ?? "",
     geschlecht: partial.geschlecht ?? "d",
-    mag: Array.isArray(partial.mag) ? [...partial.mag] : [...GENDERS],
+    // Fehlt `mag`, gilt „alle“. Ist es vorhanden, aber teils ungültig, bleiben nur die gültigen Einträge –
+    // nie stillschweigend mehr, als gespeichert war (leer = ungültiger Spieler, siehe validatePlayer).
+    mag: Array.isArray(partial.mag) ? [...new Set(partial.mag.filter((g) => GENDERS.includes(g)))] : [...GENDERS],
     kleidung: partial.kleidung ?? 5,
     paarMit: partial.paarMit ?? null,
   };
@@ -52,4 +54,31 @@ export function eligiblePartners(aktiv, alle, stufe, regeln, { brauchtKleidung =
   return alle.filter(
     (p) => p.id !== aktiv.id && canPair(aktiv, p, stufe, regeln) && (!brauchtKleidung || p.kleidung > 0),
   );
+}
+
+/**
+ * Teilt gespeicherte Spieler in spielbare (gültig) und verworfene (mit Fehlern). Unlesbare Einträge zählen als verworfen.
+ * @returns {{gueltig: object[], verworfen: {name: string, fehler: string[]}[]}}
+ */
+export function spielbareSpieler(liste) {
+  const gueltig = [];
+  const verworfen = [];
+  for (const roh of Array.isArray(liste) ? liste : []) {
+    const p = roh && typeof roh === "object" ? createPlayer(roh) : null;
+    const fehler = p ? validatePlayer(p) : ["Kein gültiger Spieler."];
+    if (p && fehler.length === 0) gueltig.push(p);
+    else verworfen.push({ name: typeof roh?.name === "string" && roh.name.trim() ? roh.name.trim() : "Unbenannt", fehler });
+  }
+  return { gueltig, verworfen };
+}
+
+/**
+ * Warnung, wenn „nur mit eigenem Partner“ gilt, aber niemand seinen Partner in der Runde hat.
+ * @returns {string|null}
+ */
+export function partnerWarnung(spieler, nurPartnerAbStufe) {
+  if (nurPartnerAbStufe === null || nurPartnerAbStufe === undefined) return null;
+  const ids = new Set(spieler.map((p) => p.id));
+  if (spieler.some((p) => p.paarMit && ids.has(p.paarMit))) return null;
+  return `Niemand hat seinen Partner in der Runde – Partnerkarten fallen ab Stufe ${nurPartnerAbStufe} weg.`;
 }

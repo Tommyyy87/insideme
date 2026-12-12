@@ -32,6 +32,19 @@ export function totalPoints(session) {
   return Object.values(session.punkte).reduce((summe, p) => summe + p, 0);
 }
 
+/** Hat dieser Zug das gemeinsame Ziel gerade erst erreicht (vorher darunter, nachher darauf oder darüber)? */
+export function zielNeuErreicht(vorher, nachher) {
+  const ziel = nachher.gemeinsam?.ziel;
+  if (!ziel) return false;
+  return totalPoints(vorher) < ziel && totalPoints(nachher) >= ziel;
+}
+
+/** Text für das erreichte gemeinsame Ziel. */
+export function zielMeldung(session) {
+  const b = String(session.gemeinsam?.belohnung ?? "").trim();
+  return b ? `Geschafft! Belohnung: ${b}` : "Geschafft! Das Ziel ist erreicht.";
+}
+
 const teile = (n) => (n === 1 ? "ein Teil" : `${n} Teile`);
 const punkteText = (n) => (n === 1 ? "1 Punkt" : `${n} Punkte`);
 
@@ -104,8 +117,9 @@ export function applyResult(session, { spielerId, partnerId = null, card, ergebn
       meldung = `${name} trinkt`;
     }
   } else if (ergebnis === "gelogen") {
-    if (punkteAn && spielerId in s.punkte) s.punkte[spielerId] = Math.max(0, s.punkte[spielerId] - 1);
-    meldung = `${name} verliert einen Punkt`;
+    const vorherPunkte = s.punkte[spielerId] ?? 0;
+    if (punkteAn && spielerId in s.punkte) s.punkte[spielerId] = Math.max(0, vorherPunkte - 1);
+    meldung = s.punkte[spielerId] < vorherPunkte ? `${name} verliert einen Punkt` : `${name} hat gelogen`;
   }
 
   return { session: s, meldung };

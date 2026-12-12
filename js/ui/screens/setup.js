@@ -1,7 +1,7 @@
 import { registerScreen, go } from "../router.js";
 import { store } from "../store.js";
 import { el, button } from "../dom.js";
-import { createPlayer } from "../../core/players.js";
+import { spielbareSpieler, partnerWarnung } from "../../core/players.js";
 import { createSession } from "../../core/scoring.js";
 import { playScreenFor } from "../play-route.js";
 import { darfSpielErsetzen } from "../archiv-dialog.js";
@@ -66,9 +66,8 @@ registerScreen("setup", (root, params = {}) => {
 
   const alle = store.get("spieler", []);
   const ids = Array.isArray(params.spielerIds) ? params.spielerIds : [];
-  const spieler = (Array.isArray(alle) ? alle : [])
-    .filter((p) => p && ids.includes(p.id))
-    .map((p) => createPlayer(p));
+  // Ungültig gespeicherte Spieler (z. B. aus einem Backup) bleiben gespeichert, spielen aber nicht mit.
+  const { gueltig: spieler, verworfen } = spielbareSpieler((Array.isArray(alle) ? alle : []).filter((p) => p && ids.includes(p.id)));
   const stufe4Frei = store.get("stufe4", false) === true;
   const e = mergeEinstellungen(store.get("rundenEinstellungen", null), stufe4Frei);
 
@@ -82,14 +81,32 @@ registerScreen("setup", (root, params = {}) => {
     go("spieler", params);
   }
 
+  let beschaeftigt = false; // ein zweiter Tipp darf den Archiv-Dialog nicht stapeln
   async function los() {
-    if (!(await darfSpielErsetzen())) return; // ein noch nicht beendetes Spiel geht durch die neue Runde nicht verloren
+    if (beschaeftigt) return;
+    beschaeftigt = true;
+    try {
+      if (!(await darfSpielErsetzen())) return; // ein noch nicht beendetes Spiel geht durch die neue Runde nicht verloren
+      starte();
+    } finally {
+      beschaeftigt = false;
+    }
+  }
+
+  function starte() {
     store.set("rundenEinstellungen", e);
     const einstellungen = { ...e, gemeinsamesKonto: e.gemeinsamesKonto && e.punkteAn && spieler.length === 2 };
     const session = createSession({ spieler, einstellungen });
     const { game, mod, ctx } = kontext();
     go(playScreenFor(game), { game, mod, ctx, state: mod.start(session, ctx), stufe4: stufe4Frei, einstellungen: e });
   }
+
+    const verworfenHinweis = () => {
+      if (!verworfen.length) return null;
+      const w = el("p", "form-error", `Nicht dabei, weil die Angaben unvollständig oder ungültig sind: ${verworfen.map((v) => v.name).join(", ")}. Unter „Spieler“ bearbeiten.`);
+      w.setAttribute("role", "status");
+      return w;
+    };
 
   function render() {
     s.replaceChildren();
@@ -103,7 +120,8 @@ registerScreen("setup", (root, params = {}) => {
     }
     if (spieler.length < 2) {
       const p = el("div", "panel panel--form narrow");
-      p.append(el("p", "", "Für eine Runde braucht es mindestens zwei Spieler."), button("Zurück zu den Spielern", zurueck));
+      const vh = verworfenHinweis();
+      p.append(el("p", "", "Für eine Runde braucht es mindestens zwei Spieler."), ...(vh ? [vh] : []), button("Zurück zu den Spielern", zurueck));
       s.append(p);
       return;
     }
@@ -129,6 +147,14 @@ registerScreen("setup", (root, params = {}) => {
       toggle("Punkte zählen", e.punkteAn, (v) => { e.punkteAn = v; render(); }),
       toggle("Strafe frei wählbar", e.strafeFrei, (v) => { e.strafeFrei = v; render(); }, "Ausziehen oder trinken, sonst zuerst ausziehen"),
     );
+    const vh = verworfenHinweis();
+    if (vh) panel.prepend(vh);
+    const pw = partnerWarnung(spieler, e.nurPartnerAbStufe);
+    if (pw) {
+      const w = el("p", "form-error", pw);
+      w.setAttribute("role", "status");
+      panel.append(w);
+    }
 
     if (spieler.length === 2 && e.punkteAn) {
       panel.append(toggle("Gemeinsames Punktekonto", e.gemeinsamesKonto, (v) => { e.gemeinsamesKonto = v; render(); }, "Zu zweit auf ein gemeinsames Ziel spielen"));

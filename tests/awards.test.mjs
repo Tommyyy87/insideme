@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createPlayer } from "../js/core/players.js";
 import { createSession } from "../js/core/scoring.js";
-import { computeAwards, wopGespielt } from "../js/core/awards.js";
+import { computeAwards, wopGespielt, abstimmungMoeglich, ladeEigeneTitel, schreibeEigeneTitel } from "../js/core/awards.js";
+import { createStore, memoryBackend } from "../js/core/storage.js";
 
 const TITEL = JSON.parse(readFileSync(new URL("../data/awards.json", import.meta.url), "utf8"));
 const P = (id, kleidung = 5) => createPlayer({ id, name: id.toUpperCase(), kleidung });
@@ -148,7 +149,7 @@ test("Abstimmung: meiste Stimmen gewinnt, Gleichstand geteilt", () => {
 });
 
 test("Abstimmung: Selbststimmen zählen nicht; nur Selbststimmen oder keine Stimmen → Titel entfällt", () => {
-  const s = mk(["a", "b"]);
+  const s = mk(["a", "b", "c"]);
   const stimmen = { kuss: [v("a", "a"), v("b", "b")], striptease: [v("a", "a"), v("a", "b")] };
   const res = computeAwards(s, regel("abstimmung"), stimmen);
   assert.deepEqual(res.map((r) => [r.titelId, r.gewinner]), [["striptease", ["b"]]]);
@@ -164,7 +165,7 @@ test("Abstimmung: unbekannte Personen und Mehrfachstimmen derselben Person werde
 });
 
 test("Eigene Titel werden wie gebündelte Abstimmungstitel gewertet; Reihenfolge der Titelliste bleibt", () => {
-  const s = wop(mk(["a", "b"], { a: { pflichtPunkte: 1 } }));
+  const s = wop(mk(["a", "b", "c"], { a: { pflichtPunkte: 1 } }));
   const eigene = [{ id: "eigen-1", titel: "Bester Tänzer", beschreibung: "", regel: "abstimmung" }];
   const res = computeAwards(s, [...TITEL, ...eigene], { "eigen-1": [v("a", "b")] });
   assert.deepEqual(res.map((r) => r.titelId), ["schamlos", "mutigste", "eigen-1"]);
@@ -175,4 +176,40 @@ test("computeAwards verändert die Session nicht", () => {
   const kopie = JSON.stringify(s);
   computeAwards(s, TITEL, {});
   assert.equal(JSON.stringify(s), kopie);
+});
+
+test("zu zweit gibt es keine Abstimmungstitel, auch nicht mit Stimmen", () => {
+  const s = mk(["a", "b"]);
+  const stimmen = { "kuscheln": [{ von: "a", fuer: "b" }] };
+  const titel = [{ id: "kuscheln", titel: "Kuschler", regel: "abstimmung" }, { id: "x", titel: "Joker-König", regel: "jokerMax" }];
+  s.stats.a.jokerGenutzt = 2;
+  assert.equal(abstimmungMoeglich(s), false);
+  assert.deepEqual(computeAwards(s, titel, stimmen).map((r) => r.titelId), ["x"]);
+  assert.equal(abstimmungMoeglich(mk(["a", "b", "c"])), true);
+  assert.deepEqual(computeAwards(mk(["a", "b", "c"]), titel, { kuscheln: [{ von: "a", fuer: "b" }] }).map((r) => r.titelId), ["kuscheln"]);
+});
+
+test("eigene Titel: ungültige Einträge bleiben beim Schreiben erhalten, eigener Loader für beide Bildschirme", () => {
+  const s = createStore(memoryBackend());
+  const ok = { id: "eigen-1", titel: "Tänzer", beschreibung: "", regel: "abstimmung" };
+  const kaputt = [{ id: 5, titel: "x" }, "müll", null, { titel: "ohne id" }];
+  s.set("eigeneTitel", [ok, ...kaputt]);
+  const g = ladeEigeneTitel(s);
+  assert.deepEqual(g.gueltig, [ok]);
+  assert.deepEqual(g.ungueltig, kaputt);
+  const neu = { id: "eigen-2", titel: "Neu", beschreibung: "", regel: "abstimmung" };
+  assert.equal(schreibeEigeneTitel(s, { gueltig: [...g.gueltig, neu], ungueltig: g.ungueltig }), true);
+  assert.deepEqual(s.get("eigeneTitel"), [ok, neu, ...kaputt]);
+  schreibeEigeneTitel(s, { gueltig: [neu], ungueltig: g.ungueltig }); // „ok“ entfernt
+  assert.deepEqual(s.get("eigeneTitel"), [neu, ...kaputt]);
+});
+
+test("eigene Titel: fehlender oder beschädigter Speicher", () => {
+  assert.deepEqual(ladeEigeneTitel(createStore(memoryBackend())), { gueltig: [], ungueltig: [] });
+  const s = createStore(memoryBackend());
+  s.set("eigeneTitel", { komisch: true });
+  const g = ladeEigeneTitel(s);
+  assert.deepEqual(g.ungueltig, [{ komisch: true }], "kein Datenverlust");
+  schreibeEigeneTitel(s, { gueltig: [{ id: "eigen-1", titel: "A" }], ungueltig: g.ungueltig });
+  assert.deepEqual(s.get("eigeneTitel"), [{ id: "eigen-1", titel: "A" }, { komisch: true }]);
 });

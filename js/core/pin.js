@@ -9,3 +9,12 @@ export function pruefeNeuePin(neu, wiederholung) {
   if (neu !== wiederholung) return "Die beiden Eingaben stimmen nicht überein.";
   return null;
 }
+
+/**
+ * „PIN vergessen“: entfernt PIN und Altersbestätigung (die Person muss die Altersabfrage neu bestätigen).
+ * Alle anderen Daten bleiben unangetastet.
+ */
+export function pinVergessen(store) {
+  store.remove("pin");
+  store.remove("ageOk");
+}

@@ -13,3 +13,18 @@ test("pruefeNeuePin: Fehlertext oder null", () => {
   assert.match(pruefeNeuePin("12", "12"), /4 Ziffern/);
   assert.match(pruefeNeuePin("1234", "1235"), /nicht überein/);
 });
+
+import { pinVergessen } from "../js/core/pin.js";
+import { createStore, memoryBackend } from "../js/core/storage.js";
+
+test("pinVergessen entfernt nur PIN und Altersbestätigung, Daten bleiben", () => {
+  const s = createStore(memoryBackend());
+  const daten = { spieler: [{ id: "p1", name: "Anna" }], gruppen: [{ name: "G" }], eigeneKarten: [{ id: "e1" }], spielstaende: [{ id: "s1" }], laufend: { spielId: "x" }, theme: "kohle", rundenEinstellungen: { stufe: 2 } };
+  for (const [k, v] of Object.entries(daten)) s.set(k, v);
+  s.set("pin", "1234");
+  s.set("ageOk", 1);
+  pinVergessen(s);
+  assert.equal(s.get("pin", null), null);
+  assert.equal(s.get("ageOk", null), null);
+  for (const [k, v] of Object.entries(daten)) assert.deepEqual(s.get(k), v, k);
+});

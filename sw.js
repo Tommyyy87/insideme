@@ -32,6 +32,7 @@ const DATEIEN = [
   "js/games/ich-hab-noch-nie.js",
   "js/games/wahrheit-oder-pflicht.js",
   "js/ui/archiv-dialog.js",
+  "js/ui/bestaetigen.js",
   "js/ui/components/card.js",
   "js/ui/components/confetti.js",
   "js/ui/components/player-strip.js",

@@ -2,7 +2,8 @@
 import { registerScreen, go } from "../router.js";
 import { el, button } from "../dom.js";
 import { store } from "../store.js";
-import { istGueltigePin } from "../../core/pin.js";
+import { istGueltigePin, pinVergessen } from "../../core/pin.js";
+import { bestaetige } from "../bestaetigen.js";
 
 export function pinGesetzt() {
   return istGueltigePin(store.get("pin", null));
@@ -58,7 +59,17 @@ registerScreen("pin", (root) => {
     else if (ev.key === "Backspace") { eingabe = eingabe.slice(0, -1); zeichne(); }
   };
   document.addEventListener("keydown", onKey);
-  panel.append(punkte, status, pad);
+  const vergessen = button("PIN vergessen?", async () => {
+    const ja = await bestaetige({
+      titel: "PIN vergessen?",
+      text: "Die PIN wird entfernt und die Altersbestätigung zurückgesetzt. Deine Daten bleiben erhalten.",
+      ja: "PIN entfernen",
+    });
+    if (!ja) return;
+    pinVergessen(store);
+    go("age-gate");
+  }, "btn pin-forgot");
+  panel.append(punkte, status, pad, vergessen);
   s.append(panel);
   root.append(s);
   return () => document.removeEventListener("keydown", onKey);

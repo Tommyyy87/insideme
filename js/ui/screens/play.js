@@ -4,7 +4,7 @@ import { createCard, stufeName } from "../components/card.js";
 import { createTimer } from "../components/timer.js";
 import { createPlayerStrip } from "../components/player-strip.js";
 import { adjustClothing } from "../../core/scoring.js";
-import { KEINE_KARTEN, FLIP_VERZOEGERUNG, kleidungVon, markiereAenderungen, renderGoalBar, renderKeineKarten, createWakeLock, sichereSpiel, speicherHinweis } from "../play-common.js";
+import { KEINE_KARTEN, FLIP_VERZOEGERUNG, kleidungVon, markiereAenderungen, renderGoalBar, renderKeineKarten, mitZielMeldung, createWakeLock, sichereSpiel, speicherHinweis } from "../play-common.js";
 import { mehrheitGelogen } from "../../games/wahrheit-oder-pflicht.js";
 
 export { KEINE_KARTEN };
@@ -136,6 +136,8 @@ registerScreen("play", (root, params) => {
     phase = "karte";
     meldung = "";
     wiederaufgenommen = false;
+    sichern(); // gezogene Karte sofort sichern: ein Neuladen zieht keine neue Karte
+    renderTop(); // Speicher-Warnung sofort zeigen
     renderStage();
   }
 
@@ -190,6 +192,7 @@ registerScreen("play", (root, params) => {
   function abschliessen(aktion, praefix = "") {
     const vorher = kleidungVon(state);
     const stufeVorher = state.stufe;
+    const sessionVorher = state.session;
     const res = mod.abschliessen(state, aktion, ctx);
     if (res.state === state) {
       setNotice(res.meldung); // z. B. „Keine Joker mehr“; Karte bleibt offen
@@ -198,6 +201,7 @@ registerScreen("play", (root, params) => {
     state = res.state;
     meldung = `${praefix}${res.meldung}`;
     if (state.stufe !== stufeVorher) meldung += ` · Neue Stufe: ${stufeName(state.stufe)}`;
+    meldung = mitZielMeldung(meldung, sessionVorher, state.session);
     anzeige = null;
     phase = "idle";
     markiere(vorher);

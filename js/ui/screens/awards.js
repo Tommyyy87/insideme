@@ -3,18 +3,13 @@ import { registerScreen, go } from "../router.js";
 import { el, button } from "../dom.js";
 import { store } from "../store.js";
 import { clearAutosave } from "../../core/saves.js";
-import { computeAwards } from "../../core/awards.js";
+import { computeAwards, abstimmungMoeglich, ladeEigeneTitel, schreibeEigeneTitel } from "../../core/awards.js";
 import { startConfetti } from "../components/confetti.js";
 import { bewegungErlaubt } from "../theme.js";
 
-const EIGENE_KEY = "eigeneTitel";
 const DRUMROLL_MS = 2200;
 const MAX_LEN = 40;
 
-const ladeEigene = () => {
-  const roh = store.get(EIGENE_KEY, []);
-  return Array.isArray(roh) ? roh.filter((t) => t && typeof t.id === "string" && typeof t.titel === "string") : [];
-};
 const nameVon = (session, id) => session.spieler.find((p) => p.id === id)?.name ?? id;
 const gewinnerText = (session, ids) => ids.map((id) => nameVon(session, id)).join(" & ");
 
@@ -29,7 +24,11 @@ registerScreen("awards", (root, params) => {
     return;
   }
   let titel = [];
-  let eigene = ladeEigene();
+  const geladeneTitel = ladeEigeneTitel(store);
+  let eigene = geladeneTitel.gueltig;
+  const ungueltigeTitel = geladeneTitel.ungueltig; // bleibt beim Speichern erhalten
+  const speichereTitel = () => schreibeEigeneTitel(store, { gueltig: eigene, ungueltig: ungueltigeTitel });
+  const darfAbstimmen = abstimmungMoeglich(session);
   let stimmen = {};
   let ergebnisse = [];
   const timers = new Set();
@@ -54,13 +53,20 @@ registerScreen("awards", (root, params) => {
     window.scrollTo(0, 0);
   };
   const alleTitel = () => [...titel, ...eigene];
-  const abstimmTitel = () => alleTitel().filter((t) => t.regel === "abstimmung");
+  const abstimmTitel = () => (darfAbstimmen ? alleTitel().filter((t) => t.regel === "abstimmung") : []);
 
   // ---------- 1. Einführung + eigene Titel ----------
   function intro() {
     const abst = abstimmTitel();
     const kopf = el("h1", "title", "Preisverleihung");
     const panel = el("div", "panel panel--form narrow awards-panel");
+    if (!darfAbstimmen) {
+      panel.append(el("p", "", "Gleich werden die Titel des Abends vergeben."), el("p", "muted award-note", "Abstimmung ab 3 Personen"));
+      const nav = el("div", "row nav");
+      nav.append(button("Titel aufdecken", () => aufdecken(), "btn primary big"));
+      zeige(kopf, panel, nav);
+      return;
+    }
     panel.append(el("p", "", "Gleich werden die Titel des Abends vergeben. Über einige stimmt ihr geheim ab – jeder für jemand anderen als sich selbst."));
     const liste = el("ul", "award-list");
     for (const t of abst) {
@@ -73,7 +79,7 @@ registerScreen("awards", (root, params) => {
             button("Abbrechen", () => intro(), "btn mini-text"),
             button("Ja, entfernen", () => {
               eigene = eigene.filter((e) => e.id !== t.id);
-              store.set(EIGENE_KEY, eigene);
+              speichereTitel();
               intro();
             }, "btn mini-text primary"),
           );
@@ -112,7 +118,7 @@ registerScreen("awards", (root, params) => {
         return;
       }
       eigene = [...eigene, { id: `eigen-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, titel: name, beschreibung: inBeschr.value.trim(), regel: "abstimmung" }];
-      store.set(EIGENE_KEY, eigene);
+      speichereTitel();
       intro();
     });
     panel.append(form);

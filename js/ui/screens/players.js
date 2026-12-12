@@ -1,6 +1,7 @@
 import { registerScreen, go } from "../router.js";
 import { store, persistent } from "../store.js";
 import { createPlayer, validatePlayer, setPair } from "../../core/players.js";
+import { bestaetige } from "../bestaetigen.js";
 
 const GENDER_LABEL = { m: "männlich", w: "weiblich", d: "divers" };
 const GENDERS = ["m", "w", "d"];
@@ -185,7 +186,9 @@ registerScreen("spieler", (root, params = {}) => {
           errors = [];
           render();
         }),
-        button("Löschen", () => removePlayer(p.id)),
+        button("Löschen", async () => {
+          if (await bestaetige({ titel: `${p.name} löschen?`, text: "Der Spieler wird aus allen Gruppen entfernt. Das lässt sich nicht rückgängig machen.", ja: "Ja, löschen" })) removePlayer(p.id);
+        }),
       );
       list.append(li);
     }

@@ -2,6 +2,7 @@
 // Grundsatz: Daten gehen nie verloren – geprüft wird vor dem ersten Schreiben (alles oder nichts),
 // ungültige Karten bleiben erhalten, bei einem Schreibfehler wird alles zurückgerollt.
 import { validateCard } from "./customcards.js";
+import { loadAutosave, spielTitel, formatZeit } from "./saves.js";
 
 export const BACKUP_FORMAT = "insideme-backup";
 export const PACK_FORMAT = "insideme-pack";
@@ -15,8 +16,8 @@ const EINSTELLUNGEN = {
   theme: (v) => typeof v === "string",
   stufe4: (v) => typeof v === "boolean",
   animationen: (v) => typeof v === "boolean",
-  pin: (v) => typeof v === "string",
 };
+// Die PIN gehört nie ins Backup (weder Export noch Import): eine fremde oder unbekannte PIN würde die Person aussperren.
 
 const isObj = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
 const pad = (n) => String(n).padStart(2, "0");
@@ -30,7 +31,21 @@ const liste = (store, key) => {
   return Array.isArray(v) ? v : [];
 };
 
-/** Komplett-Backup. `ageOk` und der laufende Stand gehören nie dazu. */
+/**
+ * Der laufende Stand als zusätzlicher automatischer Spielstand (Vorlage: archiviereLaufend in saves.js),
+ * damit ein Backup mitten im Spiel nichts verliert. Schon enthaltener Inhalt wird nicht doppelt aufgenommen.
+ * Die id ist aus der Zeit abgeleitet, damit mehrfaches Einspielen keine Dubletten erzeugt.
+ */
+function mitLaufend(store, stande) {
+  const l = loadAutosave(store);
+  if (!l) return stande;
+  const inhalt = json(l.gameState);
+  if (stande.some((e) => isObj(e) && ((e.zeit === l.zeit && e.spielId === l.spielId) || (e.auto === true && e.spielId === l.spielId && json(e.gameState) === inhalt)))) return stande;
+  const eintrag = { ...l, id: `save-auto-${l.zeit}`, name: `Automatisch gesichert: ${spielTitel(l.spielId)} ${formatZeit(l.zeit)}`.trim(), auto: true };
+  return [...stande, eintrag];
+}
+
+/** Komplett-Backup. `ageOk` und die PIN gehören nie dazu; der laufende Stand nur als automatischer Spielstand. */
 export function createBackup(store, now = new Date()) {
   const einstellungen = {};
   for (const key of Object.keys(EINSTELLUNGEN)) {
@@ -47,7 +62,7 @@ export function createBackup(store, now = new Date()) {
       einstellungen,
       eigeneKarten: liste(store, "eigeneKarten"),
       eigeneTitel: liste(store, "eigeneTitel"),
-      spielstaende: liste(store, "spielstaende"),
+      spielstaende: mitLaufend(store, liste(store, "spielstaende")),
     },
   };
 }

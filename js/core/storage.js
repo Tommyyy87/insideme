@@ -2,7 +2,7 @@
 const PREFIX = "insideme.";
 
 /** Schlüssel mit Nutzdaten: jedes erfolgreiche Schreiben setzt `letzteAenderung` (Auslöser der Backup-Erinnerung). */
-export const GEAENDERTE_SCHLUESSEL = ["spieler", "gruppen", "eigeneKarten", "eigeneTitel", "rundenEinstellungen", "spielstaende"];
+export const GEAENDERTE_SCHLUESSEL = ["spieler", "gruppen", "eigeneKarten", "eigeneTitel", "rundenEinstellungen", "spielstaende", "theme", "stufe4", "animationen"];
 
 /** In-Memory-Backend (Tests und Fallback, wenn localStorage nicht nutzbar ist). */
 export function memoryBackend() {

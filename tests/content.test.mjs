@@ -102,3 +102,19 @@ test("keine Bewertung von Personen mit Zahlen oder Noten", () => {
     assert.ok(!/\b(Note|Noten|Wertung|Punkte?) von \d|\d\s*bis\s*\d+|Haltungsnote|bewertet\b[^.]*\bmit\b/i.test(k.text), `${k.id}: ${k.text}`);
   }
 });
+
+test("Partnerkarten für zwei Personen sprechen nie von einer Runde, die zuschaut oder zählt", () => {
+  for (const k of WOP.filter((c) => c.typ === "partner" && c.minSpieler === 2)) assert.doesNotMatch(k.text, /\b(die|der) Runde\b|\balle\b/i, k.id);
+});
+
+test("Fragen nach „wem in der Runde“ brauchen mindestens drei Personen", () => {
+  for (const id of ["wop-2-w10", "wop-2-w17", "wop-3-w08"]) assert.ok(WOP.find((k) => k.id === id).minSpieler >= 3, id);
+});
+
+test("wop-3-p03 und wop-3-p25: zu zweit spielbar, Metadaten stimmen", () => {
+  const p03 = WOP.find((k) => k.id === "wop-3-p03");
+  const p25 = WOP.find((k) => k.id === "wop-3-p25");
+  assert.equal(p03.minSpieler, 2); assert.equal(p03.nurNackt, true); assert.equal(p03.auszieh, undefined);
+  assert.equal(p25.minSpieler, 2); assert.deepEqual(p25.auszieh, { wer: "partner", anzahl: 1 });
+  assert.match(p03.text, /\{name\} leise bis zwanzig zählt/);
+});

@@ -4,13 +4,13 @@ import { el, button } from "../dom.js";
 import { store, persistent } from "../store.js";
 import { fillText } from "../../core/deck.js";
 import { stufeName } from "../components/card.js";
+import { ladeEigeneTitel, schreibeEigeneTitel } from "../../core/awards.js";
 import { validateCard, newCard, parseBulk, trenneEigene, artenFuerSpiel, MAX_TEXT } from "../../core/customcards.js";
 import { exportPack, parsePack, importPack } from "../../core/backup.js";
 import { standardName } from "../../core/saves.js";
 import { speichereDatei, leseDatei } from "../datei.js";
 
 const KEY = "eigeneKarten";
-const TITEL_KEY = "eigeneTitel";
 const SPIELE = [
   ["wahrheit-oder-pflicht", "Wahrheit oder Pflicht"],
   ["ich-hab-noch-nie", "Ich hab noch nie"],
@@ -82,8 +82,9 @@ registerScreen("eigene-karten", (root) => {
   const getrennt = trenneEigene(store.get(KEY, []));
   let karten = getrennt.gueltig;
   let ungueltig = getrennt.ungueltig; // bleibt beim Speichern erhalten
-  const rohTitel = store.get(TITEL_KEY, []);
-  let titel = (Array.isArray(rohTitel) ? rohTitel : []).filter((t) => t && typeof t.id === "string" && typeof t.titel === "string");
+  const geladeneTitel = ladeEigeneTitel(store);
+  let titel = geladeneTitel.gueltig;
+  const ungueltigeTitel = geladeneTitel.ungueltig; // bleibt beim Speichern erhalten
   let spiel = SPIELE[0][0];
   let suche = "";
   let hinweis = "";
@@ -96,6 +97,7 @@ registerScreen("eigene-karten", (root) => {
   function sichern(key, wert) {
     if (!store.set(key, wert)) speicherFehler = true;
   }
+  const sichereTitel = () => { if (!schreibeEigeneTitel(store, { gueltig: titel, ungueltig: ungueltigeTitel })) speicherFehler = true; };
   const sichereKarten = () => sichern(KEY, [...karten, ...ungueltig]);
 
   function kopf(text, zurueck) {
@@ -489,7 +491,7 @@ registerScreen("eigene-karten", (root) => {
           li.replaceChildren(
             el("span", "", `„${t.titel}“ entfernen?`),
             button("Abbrechen", fuelle, "btn mini-text"),
-            button("Ja, entfernen", () => { titel = titel.filter((x) => x.id !== t.id); sichern(TITEL_KEY, titel); titelAnsicht(); }, "btn mini-text primary"),
+            button("Ja, entfernen", () => { titel = titel.filter((x) => x.id !== t.id); sichereTitel(); titelAnsicht(); }, "btn mini-text primary"),
           );
         }, "btn mini-text"));
         return li;
@@ -514,7 +516,7 @@ registerScreen("eigene-karten", (root) => {
       const name = i1.value.trim();
       if (!name) { err.textContent = "Bitte einen Titel eingeben."; return; }
       titel = [...titel, { id: `eigen-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, titel: name, beschreibung: i2.value.trim(), regel: "abstimmung" }];
-      sichern(TITEL_KEY, titel);
+      sichereTitel();
       titelAnsicht();
     });
     panel.append(form);

@@ -69,13 +69,13 @@ test("pickBackend: alles in Ordnung → localStorage, persistent", () => {
 test("letzteAenderung wird nur bei Nutzdaten-Schlüsseln gesetzt, mit Uhr aus den Optionen", () => {
   const b = memoryBackend();
   const s = createStore(b, { now: () => new Date("2026-12-12T10:00:00Z") });
-  for (const k of ["spieler", "gruppen", "eigeneKarten", "eigeneTitel", "rundenEinstellungen", "spielstaende"]) {
+  for (const k of ["spieler", "gruppen", "eigeneKarten", "eigeneTitel", "rundenEinstellungen", "spielstaende", "theme", "stufe4", "animationen"]) {
     s.remove("letzteAenderung");
     assert.equal(s.set(k, []), true);
     assert.equal(s.get("letzteAenderung", null), "2026-12-12T10:00:00.000Z", k);
   }
   s.remove("letzteAenderung");
-  for (const k of ["theme", "stufe4", "ageOk", "laufend", "letztesBackup"]) s.set(k, 1);
+  for (const k of ["pin", "ageOk", "laufend", "letztesBackup"]) s.set(k, 1);
   assert.equal(s.get("letzteAenderung", null), null);
 });
 

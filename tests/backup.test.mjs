@@ -54,7 +54,7 @@ test("Roundtrip create -> parse -> apply(ersetzen) ergibt gleiche Daten", () => 
   const r = applyBackup(ziel, p.backup, "ersetzen");
   assert.equal(r.ok, true);
   assert.deepEqual(createBackup(ziel, NOW).daten, createBackup(quelle, NOW).daten);
-  assert.equal(ziel.get("pin", null), null, "pin nicht im Backup -> bei Ersetzen entfernt");
+  assert.equal(ziel.get("pin", null), "1234", "die lokale PIN bleibt auch beim Ersetzen unverändert");
   assert.equal(ziel.get("ageOk", null), null);
 });
 
@@ -290,4 +290,59 @@ test("doppelte ids innerhalb einer Backup-Liste: der erste gewinnt", () => {
     assert.deepEqual(s.get("spieler").map((p) => p.name), ["Erster", "Q"], modus);
     assert.deepEqual(s.get("spielstaende").map((p) => p.name), ["1"], modus);
   }
+});
+
+test("PIN: nie im Export, nie im Import (beide Modi), lokale PIN bleibt", () => {
+  const { s } = mk({ ...alles(), pin: "4711" });
+  const bk = createBackup(s, NOW);
+  assert.ok(!("pin" in bk.daten.einstellungen));
+  assert.ok(!JSON.stringify(bk).includes("4711"));
+  const fremd = JSON.parse(JSON.stringify(bk));
+  fremd.daten.einstellungen.pin = "9999";
+  assert.equal(parseBackup(JSON.stringify(fremd)).ok, true, "alte Backups mit PIN bleiben lesbar");
+  for (const modus of ["zusammenfuehren", "ersetzen"]) {
+    const ziel = mk({ pin: "1234", theme: "aqua" }).s;
+    assert.equal(applyBackup(ziel, fremd, modus).ok, true);
+    assert.equal(ziel.get("pin", null), "1234", modus);
+    assert.equal(ziel.get("theme"), "kohle");
+    const ohne = mk({ theme: "aqua" }).s;
+    applyBackup(ohne, fremd, modus);
+    assert.equal(ohne.get("pin", null), null, `${modus}: keine PIN aus dem Backup`);
+  }
+});
+
+const snapshot = (zeit = "2026-12-12T09:00:00.000Z", extra = {}) => ({
+  spielId: "wahrheit-oder-pflicht",
+  gameState: { session: { spieler: [{ id: "p1", name: "Anna" }, { id: "p2", name: "Ben" }] }, zug: 3, ...extra },
+  rundenEinstellungen: {},
+  zeit,
+});
+
+test("createBackup nimmt den laufenden Stand als automatischen Spielstand auf, ohne den Speicher zu ändern", () => {
+  const { s } = mk({ ...alles(), laufend: snapshot() });
+  const bk = createBackup(s, NOW);
+  assert.equal(bk.daten.spielstaende.length, 2);
+  const auto = bk.daten.spielstaende[1];
+  assert.equal(auto.auto, true);
+  assert.match(auto.name, /^Automatisch gesichert: Wahrheit oder Pflicht/);
+  assert.equal(typeof auto.id, "string");
+  assert.deepEqual(auto.gameState, snapshot().gameState);
+  assert.equal(s.get("spielstaende").length, 1, "Speicher bleibt unverändert");
+  assert.deepEqual(parseBackup(JSON.stringify(bk)).vorschau.spielstaende, 2);
+});
+
+test("createBackup: laufender Stand nicht doppelt, wenn schon als automatischer Spielstand oder gleiche Zeit vorhanden", () => {
+  const l = snapshot();
+  const auto = { ...l, id: "save-x", name: "Automatisch gesichert: …", auto: true };
+  assert.equal(createBackup(mk({ laufend: l, spielstaende: [auto] }).s, NOW).daten.spielstaende.length, 1);
+  assert.equal(createBackup(mk({ laufend: l, spielstaende: [{ ...l, id: "save-y", name: "Abend" }] }).s, NOW).daten.spielstaende.length, 1);
+  const zweimal = mk({ laufend: l }).s;
+  const bk = createBackup(zweimal, NOW);
+  applyBackup(zweimal, bk, "zusammenfuehren");
+  applyBackup(zweimal, createBackup(zweimal, NOW), "zusammenfuehren");
+  assert.equal(zweimal.get("spielstaende").length, 1, "wiederholtes Einspielen bleibt ohne Dubletten");
+});
+
+test("createBackup ignoriert einen kaputten laufenden Stand", () => {
+  assert.equal(createBackup(mk({ laufend: { spielId: "x" } }).s, NOW).daten.spielstaende.length, 0);
 });

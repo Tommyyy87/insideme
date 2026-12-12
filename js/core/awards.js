@@ -70,6 +70,10 @@ function abstimmung(session, stimmenListe) {
   return max > 0 ? session.spieler.filter((p) => zaehler.get(p.id) === max).map((p) => p.id) : [];
 }
 
+/** Geheime Abstimmung gibt es erst ab 3 Personen (zu zweit wäre die Wahl immer die andere Person). */
+export const MIN_ABSTIMMUNG = 3;
+export const abstimmungMoeglich = (session) => session.spieler.length >= MIN_ABSTIMMUNG;
+
 /**
  * @param {object} session Session aus scoring.js
  * @param {{id:string,titel:string,beschreibung?:string,regel:string}[]} titel gebündelte und eigene Titel
@@ -78,9 +82,32 @@ function abstimmung(session, stimmenListe) {
  */
 export function computeAwards(session, titel, stimmen = {}) {
   const ergebnis = [];
+  const abstimmen = abstimmungMoeglich(session);
   for (const t of titel) {
+    if (t.regel === "abstimmung" && !abstimmen) continue;
     const gewinner = t.regel === "abstimmung" ? abstimmung(session, stimmen?.[t.id]) : (REGELN[t.regel]?.(session) ?? []);
     if (gewinner.length > 0) ergebnis.push({ titelId: t.id, titel: t.titel, gewinner });
   }
   return ergebnis;
 }
+
+// ---------- eigene Titel (gemeinsam für Preisverleihung und „Eigene Karten“) ----------
+export const EIGENE_TITEL_KEY = "eigeneTitel";
+
+/**
+ * Trennt gespeicherte eigene Titel in gültige (id und Titel als Text) und alles andere. Ungültiges wird nie verworfen:
+ * `schreibeEigeneTitel` schreibt es mit zurück. Steht im Speicher etwas, das keine Liste ist, bleibt es als ein Eintrag erhalten.
+ * @returns {{gueltig: object[], ungueltig: any[]}}
+ */
+export function ladeEigeneTitel(store) {
+  const roh = store.get(EIGENE_TITEL_KEY, []);
+  if (roh === null || roh === undefined) return { gueltig: [], ungueltig: [] };
+  if (!Array.isArray(roh)) return { gueltig: [], ungueltig: [roh] };
+  const gueltig = [];
+  const ungueltig = [];
+  for (const t of roh) (t && typeof t === "object" && typeof t.id === "string" && typeof t.titel === "string" ? gueltig : ungueltig).push(t);
+  return { gueltig, ungueltig };
+}
+
+/** Schreibt gültige und ungültige eigene Titel zurück. @returns {boolean} false, wenn Speichern nicht möglich war. */
+export const schreibeEigeneTitel = (store, { gueltig, ungueltig }) => store.set(EIGENE_TITEL_KEY, [...gueltig, ...ungueltig]);
