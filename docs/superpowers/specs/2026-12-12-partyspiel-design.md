@@ -81,3 +81,6 @@ Eigene Karten: Editor (Platzhalter-Knöpfe, alle Merkmale, Vorschau mit echten N
 
 ## Technik
 Siehe Plan. GitHub Pages aus `main`/root; Service Worker mit Versionsnummer; Update-Hinweis in der App.
+
+## Stufe 4 „Ohne Grenzen“ (Nachtrag 12.12.2026)
+Vierte Stufe, die ausschließlich eigene Karten enthält; in den Einstellungen separat freizuschalten. Mitgelieferte Karten gehen höchstens bis Stufe 3. Eigene Karten werden inhaltlich nicht gefiltert, laufen aber durch dieselben Regeln (Vorlieben, Partner, Kleidung).

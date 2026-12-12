@@ -19,7 +19,7 @@
 - Joker und Ablehnen kosten nie Punkte.
 - Manifest-Name „Spieleabend“. Farben ausschließlich über CSS-Variablen `--c-bg` (60 %), `--c-surface` (30 %), `--c-accent` (10 %) plus berechnete `--c-on-bg`, `--c-on-surface`, `--c-on-accent`; Schemata und Hex-Werte exakt laut Spec-Tabelle „Farbschemata“, Standard „Mitternacht“. Akzentfarbe nur für klickbare Hauptelemente.
 - Animationen nur per CSS und kleinem Canvas-Konfetti; bei `prefers-reduced-motion: reduce` oder Einstellung `animationen: false` (Klasse `no-motion` auf `<html>`) keine Bewegung außer Farbwechsel.
-- Stufen: 1 = Warm-up, 2 = Flirt, 3 = Heiß. Punkte = Stufe.
+- Stufen: 1 = Warm-up, 2 = Flirt, 3 = Heiß, 4 = Ohne Grenzen. Punkte = Stufe. Stufe 4 enthält ausschließlich eigene Karten (mitgelieferte Karten haben nie Stufe 4), ist nur wählbar, wenn in den Einstellungen „Stufe 4 freischalten“ an ist, und `autoSteigen` geht nie über 3 hinaus. Statistik `stufe3Punkte` zählt Punkte auf Stufe ≥ 3.
 - Geschlecht: `"m" | "w" | "d"`.
 
 ## Review Focus
