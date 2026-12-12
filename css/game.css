@@ -111,3 +111,31 @@ html.no-motion .btn.timer[data-state="fertig"] { animation: none !important; }
 .play-ihnn .pchip { opacity: 1; transform: none; }
 .erzaehl .btn.timer { color: var(--c-on-surface); border-color: var(--c-on-surface); }
 .erzaehl .btn.timer[data-state="fertig"] { background: var(--c-accent); color: var(--c-on-accent); border-color: var(--c-accent); }
+
+/* Preisverleihung */
+.awards-screen { padding-bottom: 40px; align-items: center; }
+.awards-screen > * { width: 100%; }
+.awards-panel, .vote-panel { gap: 20px; align-items: stretch; }
+.award-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.award-list-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 22px; font-weight: 600; }
+.btn.mini-text { min-height: var(--touch); padding: 8px 18px; font-size: 20px; }
+.award-form { display: flex; flex-direction: column; gap: 14px; }
+.form-error { color: var(--c-on-surface); font-weight: 700; margin: 0; min-height: 1em; }
+.handoff { text-align: center; align-items: center; margin-top: 12vh; }
+.handoff h1 { font-size: 48px; margin: 0; }
+.vote-block h2 { margin: 0 0 4px; font-size: 28px; }
+.vote-block { display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; }
+.stage { text-align: center; align-items: center; gap: 18px; padding: 48px 32px; min-height: 52vh; justify-content: center; }
+.stage-title { font-size: 56px; margin: 0; }
+.stage-desc { font-size: 24px; margin: 0; }
+.stage-slot { min-height: 150px; display: flex; align-items: center; justify-content: center; }
+.drumroll { font-size: 32px; font-weight: 700; margin: 0; animation: drumroll 0.5s ease-in-out infinite alternate; }
+.drumroll .dots { display: inline-block; animation: dots 1s steps(4, end) infinite; overflow: hidden; vertical-align: bottom; width: 1.4em; }
+.winner-name { font-size: 64px; font-weight: 800; margin: 0; line-height: 1.15; }
+.winner-shared { font-size: 22px; margin: 6px 0 0; }
+.overview { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.award-card { display: flex; flex-direction: column; gap: 6px; padding: 20px 24px; }
+.award-card-title { font-size: 22px; opacity: 0.85; }
+.award-card-winner { font-size: 32px; font-weight: 800; }
+.center-text { text-align: center; }
+.confetti-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 50; }

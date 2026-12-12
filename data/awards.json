@@ -1,0 +1,14 @@
+[
+  { "id": "freizuegigste", "titel": "Freizügigste/r", "beschreibung": "Hat am meisten Kleidung verloren – und war zuerst ganz ohne.", "regel": "kleidungVerloren" },
+  { "id": "zwiebel", "titel": "Die Zwiebel", "beschreibung": "Hat am Ende noch die meisten Schichten an.", "regel": "kleidungUebrig" },
+  { "id": "schamlos", "titel": "Schamlos", "beschreibung": "Hat keinen einzigen Joker gebraucht.", "regel": "nullJoker" },
+  { "id": "joker-koenig", "titel": "Joker-König/in", "beschreibung": "Hat die meisten Joker gezogen.", "regel": "jokerMax" },
+  { "id": "mutigste", "titel": "Mutigste/r", "beschreibung": "Hat die meisten Punkte mit Pflichten gesammelt.", "regel": "pflichtMax" },
+  { "id": "ehrlichste", "titel": "Ehrlichste/r", "beschreibung": "Hat die meisten Punkte mit Wahrheiten gesammelt.", "regel": "wahrheitMax" },
+  { "id": "alles-gemacht", "titel": "Hat schon alles gemacht", "beschreibung": "Wurde bei „Ich hab noch nie“ am häufigsten getroffen.", "regel": "ihnnMax" },
+  { "id": "unschuldslamm", "titel": "Unschuldslamm", "beschreibung": "Wurde bei „Ich hab noch nie“ am seltensten getroffen.", "regel": "ihnnMin" },
+  { "id": "heissblut", "titel": "Heißblut", "beschreibung": "Hat die meisten Punkte auf den heißen Stufen geholt.", "regel": "stufe3Max" },
+  { "id": "kuss", "titel": "Heißester Kuss des Abends", "beschreibung": "Wer hat am heißesten geküsst?", "regel": "abstimmung" },
+  { "id": "striptease", "titel": "Striptease mit Stil", "beschreibung": "Wer hat sich mit dem meisten Stil ausgezogen?", "regel": "abstimmung" },
+  { "id": "verfuehrer", "titel": "Verführer/in des Abends", "beschreibung": "Wer war am verführerischsten?", "regel": "abstimmung" }
+]

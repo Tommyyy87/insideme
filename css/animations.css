@@ -44,3 +44,9 @@ body, .panel, .btn, .tile {
 html.no-motion *, html.no-motion *::before, html.no-motion *::after { animation: none !important; }
 html.no-motion .btn, html.no-motion .tile { transition: background-color 0.5s ease, color 0.5s ease !important; }
 html.no-motion .flip .card-inner { transition: none !important; }
+
+/* Preisverleihung: Trommelwirbel und Aufdecken */
+@keyframes drumroll { from { transform: scale(1) rotate(-1.2deg); } to { transform: scale(1.06) rotate(1.2deg); } }
+@keyframes dots { from { width: 0; } to { width: 1.4em; } }
+@keyframes reveal-pop { 0% { opacity: 0; transform: scale(0.3) rotate(-6deg); } 60% { opacity: 1; transform: scale(1.15) rotate(2deg); } 100% { transform: none; } }
+.reveal-pop { animation: reveal-pop 0.7s cubic-bezier(.2,.9,.3,1.2) both; }
