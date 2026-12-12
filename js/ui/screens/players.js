@@ -37,8 +37,14 @@ function field(label, control) {
 }
 
 registerScreen("spieler", (root, params = {}) => {
-  let players = store.get("spieler", []);
-  let groups = store.get("gruppen", []);
+  const isObj = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
+  const rawPlayers = store.get("spieler", []);
+  let players = (Array.isArray(rawPlayers) ? rawPlayers.filter(isObj) : []).map((p) => createPlayer(p));
+  const rawGroups = store.get("gruppen", []);
+  let groups = (Array.isArray(rawGroups) ? rawGroups.filter(isObj) : []).map((g) => ({
+    name: String(g.name ?? ""),
+    spielerIds: Array.isArray(g.spielerIds) ? g.spielerIds : [],
+  }));
   let selected = new Set(players.map((p) => p.id)); // „heute dabei“
   let draft = null; // Formular: neuer oder bearbeiteter Spieler
   let errors = [];

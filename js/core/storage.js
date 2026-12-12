@@ -39,3 +39,25 @@ export function createStore(backend) {
     },
   };
 }
+
+/**
+ * Wählt das Backend. localStorage bleibt erhalten, solange der Zugriff selbst funktioniert
+ * (auch bei vollem Speicher, damit vorhandene Daten lesbar bleiben); nur wenn der Zugriff
+ * wirft, wird auf den Arbeitsspeicher ausgewichen. persistent=false → Hinweis anzeigen.
+ */
+export function pickBackend(getLocalStorage) {
+  let ls;
+  try {
+    ls = getLocalStorage();
+    ls.getItem("insideme.__probe");
+  } catch {
+    return { backend: memoryBackend(), persistent: false };
+  }
+  try {
+    ls.setItem("insideme.__probe", "1");
+    ls.removeItem("insideme.__probe");
+    return { backend: ls, persistent: true };
+  } catch {
+    return { backend: ls, persistent: false };
+  }
+}

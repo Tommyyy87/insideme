@@ -81,8 +81,8 @@ p { margin: 0; }
 .errors { margin: 0; padding-left: 24px; font-size: 20px; }
 .hint-bar { background: var(--c-surface); color: var(--c-on-surface); border-radius: var(--radius); padding: 16px 24px; font-size: 22px; font-weight: 600; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.panel .btn:not(.primary) { background: transparent; border: 3px solid var(--c-on-surface); }
-.panel .btn.chip[aria-pressed="true"] { background: var(--c-accent); color: var(--c-on-accent); border-color: var(--c-accent); }
-.panel .input { background: var(--c-surface); color: var(--c-on-surface); }
+.players-screen .panel .btn:not(.primary) { background: transparent; border: 3px solid var(--c-on-surface); }
+.players-screen .panel .btn.chip[aria-pressed="true"] { background: var(--c-accent); color: var(--c-on-accent); border-color: var(--c-accent); }
+.players-screen .panel .input { background: var(--c-surface); color: var(--c-on-surface); }
 .input::placeholder { color: inherit; opacity: 0.6; }
 .player-form { gap: 20px; }

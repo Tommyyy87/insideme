@@ -35,3 +35,33 @@ test("remove löscht den Schlüssel", () => {
   s.remove("a");
   assert.equal(s.get("a", null), null);
 });
+
+import { pickBackend } from "../js/core/storage.js";
+
+test("pickBackend: Zugriff wirft → memory, nicht persistent", () => {
+  const r = pickBackend(() => { throw new Error("SecurityError"); });
+  assert.equal(r.persistent, false);
+  r.backend.setItem("k", "1");
+  assert.equal(r.backend.getItem("k"), "1");
+});
+
+test("pickBackend: voll → localStorage bleibt, nicht persistent, Daten lesbar", () => {
+  const data = { "insideme.spieler": '[{"id":"a"}]' };
+  const ls = {
+    getItem: (k) => data[k] ?? null,
+    setItem() { throw new Error("QuotaExceededError"); },
+    removeItem(k) { delete data[k]; },
+  };
+  const r = pickBackend(() => ls);
+  assert.equal(r.persistent, false);
+  assert.equal(r.backend, ls);
+  assert.deepEqual(createStore(r.backend).get("spieler", []), [{ id: "a" }]);
+});
+
+test("pickBackend: alles in Ordnung → localStorage, persistent", () => {
+  const m = memoryBackend();
+  const r = pickBackend(() => m);
+  assert.equal(r.persistent, true);
+  assert.equal(r.backend, m);
+  assert.equal(m.getItem("insideme.__probe"), null);
+});
