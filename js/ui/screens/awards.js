@@ -17,7 +17,15 @@ const nameVon = (session, id) => session.spieler.find((p) => p.id === id)?.name 
 const gewinnerText = (session, ids) => ids.map((id) => nameVon(session, id)).join(" & ");
 
 registerScreen("awards", (root, params) => {
-  const session = params.session;
+  const session = params?.session;
+  if (!session?.spieler?.length) {
+    const p = el("div", "panel narrow");
+    p.append(el("h1", "", "Keine Spieldaten"), el("p", "", "Für die Preisverleihung fehlt ein Spielstand."), button("Zur Startseite", () => go("home"), "btn primary"));
+    const s = el("section", "screen center");
+    s.append(p);
+    root.append(s);
+    return;
+  }
   let titel = [];
   let eigene = ladeEigene();
   let stimmen = {};
@@ -58,9 +66,15 @@ registerScreen("awards", (root, params) => {
       li.append(el("span", "", t.titel));
       if (t.id.startsWith("eigen-")) {
         const x = button("Entfernen", () => {
-          eigene = eigene.filter((e) => e.id !== t.id);
-          store.set(EIGENE_KEY, eigene);
-          intro();
+          li.replaceChildren(
+            el("span", "", `„${t.titel}“ entfernen?`),
+            button("Abbrechen", () => intro(), "btn mini-text"),
+            button("Ja, entfernen", () => {
+              eigene = eigene.filter((e) => e.id !== t.id);
+              store.set(EIGENE_KEY, eigene);
+              intro();
+            }, "btn mini-text primary"),
+          );
         }, "btn mini-text");
         x.setAttribute("aria-label", `Titel „${t.titel}“ entfernen`);
         li.append(x);
