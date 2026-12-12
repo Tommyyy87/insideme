@@ -4,7 +4,7 @@ import { el, button } from "../dom.js";
 import { createPlayer } from "../../core/players.js";
 import { createSession } from "../../core/scoring.js";
 import { playScreenFor } from "../play-route.js";
-import { archiviereLaufend } from "../../core/saves.js";
+import { darfSpielErsetzen } from "../archiv-dialog.js";
 import { hatKartenFuerStufe } from "../../core/customcards.js";
 import { ladeSpielDaten, baueKontext, DEFAULT_EINSTELLUNGEN, mergeEinstellungen } from "../game-loader.js";
 
@@ -82,9 +82,9 @@ registerScreen("setup", (root, params = {}) => {
     go("spieler", params);
   }
 
-  function los() {
+  async function los() {
+    if (!(await darfSpielErsetzen())) return; // ein noch nicht beendetes Spiel geht durch die neue Runde nicht verloren
     store.set("rundenEinstellungen", e);
-    archiviereLaufend(store); // ein noch nicht beendetes Spiel geht durch die neue Runde nicht verloren
     const einstellungen = { ...e, gemeinsamesKonto: e.gemeinsamesKonto && e.punkteAn && spieler.length === 2 };
     const session = createSession({ spieler, einstellungen });
     const { game, mod, ctx } = kontext();

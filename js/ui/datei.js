@@ -3,7 +3,7 @@
 /**
  * Gibt eine Textdatei an die Person: Teilen-Menü, wenn der Browser Dateien teilen kann, sonst Download.
  * Muss direkt aus einem Klick aufgerufen werden (Teilen verlangt eine Nutzeraktion).
- * @returns {Promise<"geteilt"|"heruntergeladen"|"abgebrochen">}
+ * @returns {Promise<"geteilt"|"heruntergeladen"|"abgebrochen"|"fehler">} "fehler": weder Teilen noch Download ließ sich auslösen
  */
 export async function speichereDatei(name, text, mime = "application/json") {
   const datei = new File([text], name, { type: mime });
@@ -16,16 +16,20 @@ export async function speichereDatei(name, text, mime = "application/json") {
       // Teilen nicht möglich: Download als Rückfall
     }
   }
-  const url = URL.createObjectURL(new Blob([text], { type: mime }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.hidden = true;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-  return "heruntergeladen";
+  try {
+    const url = URL.createObjectURL(new Blob([text], { type: mime }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.hidden = true;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    return "heruntergeladen";
+  } catch {
+    return "fehler";
+  }
 }
 
 /** Liest eine ausgewählte Datei als Text. */

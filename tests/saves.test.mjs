@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { createStore, memoryBackend } from "../js/core/storage.js";
 import { createPlayer } from "../js/core/players.js";
 import { createSession } from "../js/core/scoring.js";
-import { makeSnapshot, autosave, loadAutosave, clearAutosave, saveNamed, listSaves, renameSave, deleteSave, snapshotState, formatZeit, standardName, archiviereLaufend } from "../js/core/saves.js";
+import { makeSnapshot, autosave, loadAutosave, clearAutosave, saveNamed, listSaves, renameSave, deleteSave, snapshotState, formatZeit, standardName, archiviereLaufend, darfLaufendErsetzen } from "../js/core/saves.js";
 import { ladeSpielDaten, baueKontext, ladeSpielKontext, mergeEinstellungen } from "../js/ui/game-loader.js";
 
 const NOW = new Date(2026, 11, 12, 20, 5, 0);
@@ -203,4 +203,40 @@ test("archiviereLaufend sichert den alten Stand vor dem Überschreiben, nie dopp
   store.set("spielstaende", "kaputt");
   assert.equal(archiviereLaufend(store), "fehler");
   assert.equal(store.get("spielstaende"), "kaputt");
+});
+
+test("darfLaufendErsetzen: bei Archiv-Fehler nie ohne ausdrückliche Bestätigung", () => {
+  assert.equal(darfLaufendErsetzen("fehler", false), false);
+  assert.equal(darfLaufendErsetzen("fehler", undefined), false);
+  assert.equal(darfLaufendErsetzen("fehler", true), true);
+  for (const r of ["keiner", "gesichert", "vorhanden"]) {
+    assert.equal(darfLaufendErsetzen(r, false), true, r);
+  }
+  assert.equal(darfLaufendErsetzen("unbekannt", false), false, "unbekanntes Ergebnis ist kein Freibrief");
+});
+
+test("archiviereLaufend: kein neuer Auto-Eintrag bei identischem Inhalt, höchstens 10 automatische, benannte bleiben", async () => {
+  const store = mk();
+  const { state } = await spielGestartet(store);
+  const named = saveNamed(store, "Mein Abend", makeSnapshot({ spielId: "wahrheit-oder-pflicht", gameState: state, rundenEinstellungen: EIN }, NOW), NOW, () => "named1");
+  let n = 0;
+  // gleicher Inhalt, andere Zeit -> kein zweiter Eintrag
+  autosave(store, { spielId: "wahrheit-oder-pflicht", gameState: state, rundenEinstellungen: EIN }, new Date(2026, 11, 12, 21, 0));
+  assert.equal(archiviereLaufend(store, () => `a${++n}`), "gesichert");
+  autosave(store, { spielId: "wahrheit-oder-pflicht", gameState: state, rundenEinstellungen: EIN }, new Date(2026, 11, 12, 21, 5));
+  assert.equal(archiviereLaufend(store, () => `a${++n}`), "vorhanden");
+  assert.equal(listSaves(store).length, 2);
+  // 14 verschiedene Stände archivieren
+  for (let i = 0; i < 14; i++) {
+    const gs = JSON.parse(JSON.stringify(state));
+    gs.session.zug = 100 + i;
+    autosave(store, { spielId: "wahrheit-oder-pflicht", gameState: gs, rundenEinstellungen: EIN }, new Date(2026, 11, 13, 8, i));
+    assert.notEqual(archiviereLaufend(store, () => `b${++n}`), "fehler");
+  }
+  const roh = store.get("spielstaende");
+  const auto = roh.filter((e) => e.auto === true);
+  assert.equal(auto.length, 10);
+  assert.ok(roh.some((e) => e.id === named.id), "benannter Spielstand bleibt");
+  assert.ok(auto.some((e) => e.gameState.session.zug === 113), "neuester bleibt");
+  assert.ok(!auto.some((e) => e.gameState.session.zug === 100), "ältester fliegt raus");
 });

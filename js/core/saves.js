@@ -122,9 +122,13 @@ export function deleteSave(store, id) {
   return store.set(SPIELSTAENDE, liste.filter((e) => !(isObj(e) && e.id === id)));
 }
 
+const MAX_AUTO = 10;
+
 /**
- * Sichert den laufenden Stand als benannten Spielstand, bevor er durch ein anderes Spiel überschrieben wird
- * (neue Runde, Laden eines Spielstands). Ein schon gesicherter Stand wird nicht doppelt abgelegt.
+ * Sichert den laufenden Stand als automatischen Eintrag, bevor er durch ein anderes Spiel überschrieben wird
+ * (neue Runde, Laden eines Spielstands). Schon gesicherte Stände (gleiche Zeit oder gleicher Inhalt) werden
+ * nicht doppelt abgelegt; es bleiben höchstens 10 automatische Einträge (die neuesten). Benannte Spielstände
+ * werden nie angefasst.
  * @returns {"keiner"|"gesichert"|"vorhanden"|"fehler"}
  */
 export function archiviereLaufend(store, idFn = neueId) {
@@ -132,7 +136,20 @@ export function archiviereLaufend(store, idFn = neueId) {
   if (!l) return "keiner";
   const liste = rohListe(store);
   if (!liste) return "fehler";
-  if (liste.some((e) => isObj(e) && e.zeit === l.zeit && e.spielId === l.spielId)) return "vorhanden";
-  const eintrag = { ...kopie(l), id: idFn(), name: `Automatisch gesichert: ${spielTitel(l.spielId)} ${formatZeit(l.zeit)}` };
-  return store.set(SPIELSTAENDE, [...liste, eintrag]) ? "gesichert" : "fehler";
+  const inhalt = JSON.stringify(l.gameState);
+  if (liste.some((e) => isObj(e) && ((e.zeit === l.zeit && e.spielId === l.spielId) || (e.auto === true && e.spielId === l.spielId && JSON.stringify(e.gameState) === inhalt)))) return "vorhanden";
+  const eintrag = { ...kopie(l), id: idFn(), name: `Automatisch gesichert: ${spielTitel(l.spielId)} ${formatZeit(l.zeit)}`, auto: true };
+  let neu = [...liste, eintrag];
+  const alt = neu.filter((e) => isObj(e) && e.auto === true).sort((a, b) => String(b.zeit).localeCompare(String(a.zeit))).slice(MAX_AUTO);
+  neu = neu.filter((e) => !alt.includes(e));
+  return store.set(SPIELSTAENDE, neu) ? "gesichert" : "fehler";
+}
+
+/**
+ * Darf der laufende Stand überschrieben werden? Nach einem fehlgeschlagenen Archivieren nur mit
+ * ausdrücklicher Bestätigung der Person.
+ */
+export function darfLaufendErsetzen(archivErgebnis, bestaetigt = false) {
+  if (archivErgebnis === "keiner" || archivErgebnis === "gesichert" || archivErgebnis === "vorhanden") return true;
+  return archivErgebnis === "fehler" && bestaetigt === true;
 }

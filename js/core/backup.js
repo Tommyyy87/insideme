@@ -70,7 +70,10 @@ function pruefeBackup(b) {
   }
   if (!isObj(b.daten)) return "Im Backup fehlen die Daten.";
   for (const key of LISTEN) {
-    if (b.daten[key] !== undefined && !Array.isArray(b.daten[key])) return `Im Backup ist „${key}“ keine Liste – die Datei ist beschädigt.`;
+    const l = b.daten[key];
+    if (l !== undefined && !Array.isArray(l)) return `Im Backup ist „${key}“ keine Liste – die Datei ist beschädigt.`;
+    // Eigene Karten dürfen Ungültiges enthalten (bleibt erhalten); alle anderen Listen bestehen aus Objekten.
+    if (l !== undefined && key !== "eigeneKarten" && !l.every(isObj)) return `Im Backup enthält „${key}“ ungültige Einträge – die Datei ist beschädigt.`;
   }
   const e = b.daten.einstellungen;
   if (e !== undefined) {
@@ -137,6 +140,25 @@ function fuehreZusammen(lokal, backup) {
 }
 
 /**
+ * Doppelte ids in einer Liste: der erste gewinnt. Eigene Karten verlieren nur exakte Duplikate
+ * (abweichende Einträge mit gleicher id bleiben, damit nichts verloren geht).
+ */
+function ohneDubletten(liste, key) {
+  const gesehen = new Map();
+  return liste.filter((e) => {
+    const k = schluessel(e);
+    if (k === null) return true;
+    if (!gesehen.has(k)) { gesehen.set(k, [json(e)]); return true; }
+    if (key === "eigeneKarten") {
+      if (gesehen.get(k).includes(json(e))) return false;
+      gesehen.get(k).push(json(e));
+      return true;
+    }
+    return false;
+  });
+}
+
+/**
  * Spielt ein (geparstes) Backup ein. Alles oder nichts: erst prüfen, dann schreiben; scheitert ein Schreibvorgang,
  * wird der vorherige Stand wiederhergestellt.
  * @param {"zusammenfuehren"|"ersetzen"} modus
@@ -155,7 +177,8 @@ export function applyBackup(store, backup, modus) {
     if (modus === "zusammenfuehren" && !Array.isArray(lokal)) {
       return { ok: false, fehler: `Die vorhandenen Daten („${key}“) sind beschädigt – Zusammenführen würde sie überschreiben. Bitte „Alles ersetzen“ wählen.` };
     }
-    geplant.set(key, modus === "ersetzen" ? d[key] : fuehreZusammen(lokal, d[key]));
+    const neu = ohneDubletten(d[key], key);
+    geplant.set(key, modus === "ersetzen" ? neu : fuehreZusammen(lokal, neu));
   }
   if (d.einstellungen !== undefined) {
     for (const key of Object.keys(EINSTELLUNGEN)) {
@@ -164,18 +187,22 @@ export function applyBackup(store, backup, modus) {
     }
   }
 
-  const vorher = new Map([...geplant.keys()].map((k) => [k, store.get(k, undefined)]));
+  const vorher = new Map([...geplant.keys()].map((k) => [k, store.getRaw(k)])); // roh: null = fehlte
   const zurueck = () => {
-    for (const [k, v] of vorher) {
-      if (v === undefined) store.remove(k);
-      else store.set(k, v);
+    let vollstaendig = true;
+    for (const [k, raw] of vorher) {
+      if (raw === null) store.remove(k);
+      else if (!store.setRaw(k, raw)) vollstaendig = false;
+      if (raw === null && store.getRaw(k) !== null) vollstaendig = false;
     }
+    return vollstaendig;
   };
   for (const [k, v] of geplant) {
     const ok = v === undefined ? (store.remove(k), true) : store.set(k, v);
     if (!ok) {
-      zurueck();
-      return { ok: false, fehler: "Der Speicher ist voll oder nicht verfügbar. Es wurde nichts verändert." };
+      return zurueck()
+        ? { ok: false, fehler: "Der Speicher ist voll oder nicht verfügbar. Es wurde nichts verändert." }
+        : { ok: false, fehler: "Der Speicher ist voll oder nicht verfügbar und der alte Stand konnte nicht vollständig wiederhergestellt werden. Bitte die Daten prüfen und ein Backup erstellen." };
     }
   }
   return { ok: true, geschrieben: [...geplant.keys()] };

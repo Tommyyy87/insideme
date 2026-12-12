@@ -77,6 +77,7 @@ registerScreen("play", (root, params) => {
           state = { ...state, session: adjustClothing(state.session, id, delta) };
           markiere(vorher);
           sichern();
+          renderTop(); // Speicher-Warnung sofort zeigen
           renderStrip();
         },
         zeigePunkte: reg().punkteAn !== false && !state.session.gemeinsam,

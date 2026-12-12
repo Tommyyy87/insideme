@@ -178,3 +178,5 @@ html.no-motion .btn.timer[data-state="fertig"] { animation: none !important; }
 .sv-preview { background: color-mix(in srgb, var(--c-on-surface) 8%, transparent); align-items: stretch; gap: 12px; padding: 20px 24px; border-radius: var(--radius); }
 .panel--form .file-pick { border: 3px solid var(--c-on-surface); background: transparent; }
 .file-pick { justify-content: center; text-align: center; }
+.dialog-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 100; }
+.dialog { max-width: 640px; width: 100%; align-items: stretch; text-align: left; }

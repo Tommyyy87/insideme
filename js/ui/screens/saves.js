@@ -65,7 +65,7 @@ registerScreen("spielstaende", (root) => {
     const laden = button("Laden", async () => {
       laden.disabled = true;
       try {
-        await setzeSpielFort(e, { alsLaufend: true });
+        if (!(await setzeSpielFort(e, { alsLaufend: true }))) laden.disabled = false;
       } catch (err) {
         laden.disabled = false;
         meldung(err.message, true);
@@ -86,6 +86,7 @@ registerScreen("spielstaende", (root) => {
     // Kein await vor speichereDatei: Teilen braucht die Nutzeraktion des Klicks.
     const r = await speichereDatei(backupFilename(jetzt), text);
     if (r === "abgebrochen") return meldung("Backup abgebrochen.");
+    if (r === "fehler") return meldung("Das Backup konnte nicht erstellt werden. Bitte noch einmal versuchen.", true);
     markBackupDone(store, jetzt);
     meldung(r === "geteilt" ? "Backup geteilt." : `Backup „${backupFilename(jetzt)}“ wurde heruntergeladen.`);
   }

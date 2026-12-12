@@ -32,6 +32,24 @@ export function createStore(backend, { now = () => new Date() } = {}) {
         return fallback;
       }
     },
+    /** Roher gespeicherter Text (oder null) – für exakte Wiederherstellung, auch kaputter Werte. */
+    getRaw(key) {
+      try {
+        const raw = backend.getItem(PREFIX + key);
+        return raw === undefined ? null : raw;
+      } catch {
+        return null;
+      }
+    },
+    /** Schreibt rohen Text zurück (ohne letzteAenderung zu setzen). @returns {boolean} */
+    setRaw(key, text) {
+      try {
+        backend.setItem(PREFIX + key, text);
+        return true;
+      } catch {
+        return false;
+      }
+    },
     /** @returns {boolean} false, wenn Speichern nicht möglich war (Quota/Privatmodus). */
     set(key, value) {
       try {

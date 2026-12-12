@@ -239,7 +239,7 @@ registerScreen("eigene-karten", (root) => {
         const dateiName = `insideme-paket-${name.toLowerCase().replace(/[^a-z0-9äöüß]+/g, "-").replace(/^-|-$/g, "") || "karten"}.json`;
         const r = await speichereDatei(dateiName, JSON.stringify(exportPack(eigene, name), null, 2));
         paket = null;
-        hinweis = r === "abgebrochen" ? "Export abgebrochen." : r === "geteilt" ? "Paket geteilt." : `Paket „${dateiName}“ wurde heruntergeladen.`;
+        hinweis = r === "fehler" ? "Das Paket konnte nicht exportiert werden." : r === "abgebrochen" ? "Export abgebrochen." : r === "geteilt" ? "Paket geteilt." : `Paket „${dateiName}“ wurde heruntergeladen.`;
         liste();
       }, "btn primary");
       row.append(abbrechen, los);

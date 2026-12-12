@@ -231,3 +231,63 @@ test("importPack: nicht-Array im Speicher wird nie überschrieben", () => {
   assert.equal(r.ok, false);
   assert.equal(s.get("eigeneKarten"), "kaputt");
 });
+
+const gutBackup = (daten) => ({ format: "insideme-backup", version: 1, erstellt: "x", daten: { spieler: [], gruppen: [], einstellungen: {}, eigeneKarten: [], eigeneTitel: [], spielstaende: [], ...daten } });
+
+test("Rollback stellt fehlende Schlüssel (entfernen) und kaputte Rohwerte exakt wieder her", () => {
+  const b = memoryBackend();
+  b.setItem("insideme.gruppen", "{kaputtes json");
+  b.setItem("insideme.spieler", JSON.stringify([{ id: "a", name: "A" }]));
+  // eigeneTitel und theme fehlen absichtlich
+  let n = 0;
+  const flaky = { getItem: b.getItem, removeItem: b.removeItem, setItem(k, v) { n += 1; if (n === 5) throw new Error("Quota"); b.setItem(k, v); } };
+  const s = createStore(flaky, { now: () => NOW });
+  const keys = ["spieler", "gruppen", "eigeneTitel", "eigeneKarten", "spielstaende", "theme"];
+  const vorher = keys.map((k) => b.getItem(`insideme.${k}`));
+  const r = applyBackup(s, gutBackup({ spieler: [{ id: "n", name: "N" }], gruppen: [], eigeneTitel: [{ id: "t", titel: "T" }], eigeneKarten: [], spielstaende: [], einstellungen: { theme: "aqua" } }), "ersetzen");
+  assert.equal(r.ok, false);
+  assert.deepEqual(keys.map((k) => b.getItem(`insideme.${k}`)), vorher, "absent bleibt absent, kaputt bleibt kaputt");
+  assert.match(r.fehler, /nichts verändert/);
+});
+
+test("scheitert auch der Rollback, behauptet die Meldung nicht „nichts verändert“", () => {
+  const b = memoryBackend();
+  b.setItem("insideme.spieler", JSON.stringify([{ id: "a" }]));
+  let aus = false;
+  const flaky = { getItem: b.getItem, removeItem: b.removeItem, setItem(k, v) { if (aus || k.endsWith("gruppen")) { aus = true; throw new Error("Quota"); } b.setItem(k, v); } };
+  const s = createStore(flaky, { now: () => NOW });
+  const r = applyBackup(s, gutBackup({ spieler: [{ id: "n" }], gruppen: [] }), "ersetzen");
+  assert.equal(r.ok, false);
+  assert.doesNotMatch(r.fehler, /nichts verändert/);
+  assert.match(r.fehler, /Backup/);
+});
+
+test("Backups mit Nicht-Objekt-Einträgen in spieler/gruppen/eigeneTitel/spielstaende werden abgelehnt, eigeneKarten darf Ungültiges enthalten", () => {
+  const { s, b } = mk({ spieler: [{ id: "a", name: "A" }] });
+  const vorher = b.getItem("insideme.spieler");
+  for (const key of ["spieler", "gruppen", "eigeneTitel", "spielstaende"]) {
+    for (const junk of ["text", 5, null, [1]]) {
+      const bk = gutBackup({ [key]: [{ id: "x" }, junk] });
+      for (const modus of ["ersetzen", "zusammenfuehren"]) {
+        const r = applyBackup(s, bk, modus);
+        assert.equal(r.ok, false, `${key} ${JSON.stringify(junk)}`);
+      }
+      assert.equal(parseBackup(JSON.stringify(bk)).ok, false);
+    }
+  }
+  assert.equal(b.getItem("insideme.spieler"), vorher);
+  assert.equal(applyBackup(s, gutBackup({ eigeneKarten: ["müll", 5, null, { x: 1 }] }), "zusammenfuehren").ok, true);
+});
+
+test("doppelte ids innerhalb einer Backup-Liste: der erste gewinnt", () => {
+  for (const modus of ["ersetzen", "zusammenfuehren"]) {
+    const { s } = mk();
+    const r = applyBackup(s, gutBackup({
+      spieler: [{ id: "p", name: "Erster" }, { id: "p", name: "Zweiter" }, { id: "q", name: "Q" }],
+      spielstaende: [{ id: "s", name: "1" }, { id: "s", name: "2" }],
+    }), modus);
+    assert.equal(r.ok, true);
+    assert.deepEqual(s.get("spieler").map((p) => p.name), ["Erster", "Q"], modus);
+    assert.deepEqual(s.get("spielstaende").map((p) => p.name), ["1"], modus);
+  }
+});
