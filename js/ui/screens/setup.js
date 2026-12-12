@@ -35,7 +35,7 @@ export function mergeEinstellungen(gespeichert, stufe4Frei) {
   const bool = (v, fb) => (typeof v === "boolean" ? v : fb);
   const aus = (v, liste, fb) => (liste.includes(v) ? v : fb);
   return {
-    stufe: int(g.stufe, 1, maxStufe, d.stufe),
+    stufe: int(Math.min(g.stufe, maxStufe), 1, maxStufe, d.stufe), // Stufe 4 ohne Freischaltung -> 3
     autoSteigen: bool(g.autoSteigen, d.autoSteigen),
     punkteAn: bool(g.punkteAn, d.punkteAn),
     jokerProPerson: int(g.jokerProPerson, 0, 10, d.jokerProPerson),
@@ -146,13 +146,13 @@ registerScreen("setup", (root, params = {}) => {
     s.append(el("h1", "", "Runde einrichten"));
 
     if (fehler || !geladen) {
-      const p = el("div", "panel narrow");
+      const p = el("div", "panel panel--form narrow");
       p.append(el("p", "", fehler ?? "Lade …"), button("Zurück", zurueck));
       s.append(p);
       return;
     }
     if (spieler.length < 2) {
-      const p = el("div", "panel narrow");
+      const p = el("div", "panel panel--form narrow");
       p.append(el("p", "", "Für eine Runde braucht es mindestens zwei Spieler."), button("Zurück zu den Spielern", zurueck));
       s.append(p);
       return;
@@ -162,7 +162,7 @@ registerScreen("setup", (root, params = {}) => {
     s.append(el("p", "hint-bar", `${geladen.game.titel} · ${spieler.map((p) => p.name).join(", ")}`));
 
     const stufen = stufe4Frei ? [...STUFEN, [4, "4 Ohne Grenzen"]] : STUFEN;
-    const panel = el("div", "panel setup-panel");
+    const panel = el("div", "panel panel--form setup-panel");
     panel.append(
       row("Stufe", segmented(stufen, e.stufe, (v) => { e.stufe = v; render(); })),
       toggle("Stufe steigt automatisch", e.autoSteigen, (v) => { e.autoSteigen = v; render(); }, "+1 Stufe nach je 2 vollen Runden, höchstens bis Stufe 3"),

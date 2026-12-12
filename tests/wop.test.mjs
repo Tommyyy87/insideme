@@ -189,3 +189,11 @@ test("mehrheitGelogen: mehr als die Hälfte der anderen Spieler", () => {
   assert.equal(mehrheitGelogen(3, 4), true);
   assert.equal(mehrheitGelogen(0, 0), false);
 });
+
+test("autoSteigen ab Stufe 4 bleibt auf 4", () => {
+  let { state, ctx } = setup(2, {}, { autoSteigen: true, stufe: 4 }, [...alleKarten, ...mkCard("pflicht", 4, 10)]);
+  for (let i = 0; i < 12; i++) {
+    state = zug(state, ctx);
+    assert.equal(state.stufe, 4);
+  }
+});

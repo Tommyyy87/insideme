@@ -8,6 +8,7 @@
   --c-on-accent: #FFFFFF;
   --radius: 20px;
   --touch: 56px;
+  --shadow-card: 0 18px 40px rgba(0, 0, 0, 0.35), 0 2px 0 rgba(255, 255, 255, 0.25) inset;
 }
 
 * { box-sizing: border-box; }
@@ -81,8 +82,9 @@ p { margin: 0; }
 .errors { margin: 0; padding-left: 24px; font-size: 20px; }
 .hint-bar { background: var(--c-surface); color: var(--c-on-surface); border-radius: var(--radius); padding: 16px 24px; font-size: 22px; font-weight: 600; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.players-screen .panel .btn:not(.primary) { background: transparent; border: 3px solid var(--c-on-surface); }
-.players-screen .panel .btn.chip[aria-pressed="true"] { background: var(--c-accent); color: var(--c-on-accent); border-color: var(--c-accent); }
-.players-screen .panel .input { background: var(--c-surface); color: var(--c-on-surface); }
+/* Formular-Panel: Nebenknöpfe als Umriss, aktive Auswahl in Akzent */
+.panel--form .btn:not(.primary) { background: transparent; border: 3px solid var(--c-on-surface); }
+.panel--form .btn.chip[aria-pressed="true"] { background: var(--c-accent); color: var(--c-on-accent); border-color: var(--c-accent); }
+.panel--form .input { background: var(--c-surface); color: var(--c-on-surface); }
 .input::placeholder { color: inherit; opacity: 0.6; }
 .player-form { gap: 20px; }

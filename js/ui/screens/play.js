@@ -56,9 +56,13 @@ registerScreen("play", (root, params) => {
   async function sperre() {
     try {
       if (disposed || !navigator.wakeLock || document.visibilityState !== "visible") return;
+      if (wakeLock) return; // schon gehalten
       const l = await navigator.wakeLock.request("screen");
-      if (disposed) l.release().catch(() => {});
-      else wakeLock = l;
+      if (disposed || wakeLock) l.release().catch(() => {});
+      else {
+        wakeLock = l;
+        l.addEventListener?.("release", () => { if (wakeLock === l) wakeLock = null; }); // z. B. Tab im Hintergrund
+      }
     } catch {
       /* nicht unterstützt oder abgelehnt: ignorieren */
     }
@@ -66,9 +70,6 @@ registerScreen("play", (root, params) => {
   const sichtbar = () => {
     if (document.visibilityState === "visible") sperre();
   };
-  document.addEventListener("visibilitychange", sichtbar);
-  sperre();
-
   // ---- Kopfleiste ----
   function renderTop() {
     top.replaceChildren();
@@ -189,8 +190,10 @@ registerScreen("play", (root, params) => {
 
     const actions = el("div", "actions");
     if (phase === "strafe") {
+      const ausziehen = button("Ausziehen", () => abschliessen({ ergebnis: "strafe", strafeWahl: "ausziehen" }), "btn primary big");
+      ausziehen.disabled = aktiv().kleidung <= 0; // nichts mehr anzuziehen: nur Trinken
       actions.append(
-        button("Ausziehen", () => abschliessen({ ergebnis: "strafe", strafeWahl: "ausziehen" }), "btn primary big"),
+        ausziehen,
         button("Trinken", () => abschliessen({ ergebnis: "strafe", strafeWahl: "trinken" }), "btn primary big"),
         button("Zurück", () => { phase = "karte"; wiederaufgenommen = true; renderStage(); }, "btn big"),
       );
@@ -244,7 +247,7 @@ registerScreen("play", (root, params) => {
   function renderAbstimmung() {
     const { wahlberechtigt, i } = vote;
     setNotice(`Abstimmung ${i + 1} von ${wahlberechtigt.length}`);
-    const panel = el("div", "panel vote");
+    const panel = el("div", "panel panel--form vote");
     panel.append(
       el("p", "muted small", `Tablet an ${wahlberechtigt[i].name} geben`),
       el("h2", "vote-q", `${wahlberechtigt[i].name}: Hat ${aktiv().name} gelogen?`),
@@ -271,7 +274,7 @@ registerScreen("play", (root, params) => {
   // ---- Keine Karten ----
   function renderKeine() {
     setNotice("");
-    const panel = el("div", "panel narrow");
+    const panel = el("div", "panel panel--form narrow");
     panel.append(el("p", "", KEINE_KARTEN));
     const stufen = [1, 2, 3, ...(stufe4 ? [4] : [])];
     const chips = el("div", "chips");
@@ -297,6 +300,8 @@ registerScreen("play", (root, params) => {
   renderTop();
   renderStrip();
   renderStage();
+  document.addEventListener("visibilitychange", sichtbar);
+  sperre();
 
   // Aufräumen beim Verlassen: Wake Lock freigeben, Timer stoppen.
   return () => {

@@ -84,7 +84,7 @@ registerScreen("spieler", (root, params = {}) => {
   }
 
   function renderForm() {
-    const form = el("form", "panel player-form");
+    const form = el("form", "panel panel--form player-form");
     form.noValidate = true;
     form.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -193,7 +193,7 @@ registerScreen("spieler", (root, params = {}) => {
   }
 
   function renderGroups() {
-    const box = el("div", "panel groups");
+    const box = el("div", "panel panel--form groups");
     box.append(el("h2", "", "Spielergruppen"));
     for (const g of groups) {
       const row = el("div", "row");
@@ -238,7 +238,7 @@ registerScreen("spieler", (root, params = {}) => {
     if (draft) {
       s.append(renderForm());
     } else {
-      const panel = el("div", "panel");
+      const panel = el("div", "panel panel--form");
       panel.append(players.length ? renderList() : el("p", "muted", "Noch keine Spieler. Lege mindestens zwei an."));
       panel.append(
         button("Spieler hinzufügen", () => {
