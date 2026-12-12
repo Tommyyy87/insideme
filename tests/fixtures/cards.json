@@ -1,0 +1,10 @@
+[
+  {"id":"w1-solo","art":"wahrheit","stufe":1,"typ":"solo","text":"{name}, erzähl etwas Peinliches.","timer":null,"minSpieler":2},
+  {"id":"w1-solo2","art":"wahrheit","stufe":1,"typ":"solo","text":"{name}, wer war dein erster Schwarm?","timer":null,"minSpieler":2},
+  {"id":"p1-partner","art":"pflicht","stufe":1,"typ":"partner","text":"{name} umarmt {partner}.","timer":30,"minSpieler":2},
+  {"id":"p2-ausziehen","art":"pflicht","stufe":2,"typ":"solo","text":"{name} zieht 1 Teil aus.","auszieh":{"wer":"name","anzahl":1},"timer":null,"minSpieler":2},
+  {"id":"p2-gruppe3","art":"pflicht","stufe":2,"typ":"gruppe","text":"Alle prosten sich zu.","timer":null,"minSpieler":3},
+  {"id":"p3-nackt","art":"pflicht","stufe":3,"typ":"solo","text":"{name} posiert.","timer":20,"minSpieler":2,"nurNackt":true},
+  {"id":"p3-partner-aus","art":"pflicht","stufe":3,"typ":"partner","text":"{partner} zieht 2 Teile für {name} aus.","auszieh":{"wer":"partner","anzahl":2},"timer":null,"minSpieler":2},
+  {"id":"a1","art":"aussage","stufe":1,"typ":"gruppe","text":"Ich hab noch nie gelogen, {zufall}.","timer":null,"minSpieler":2}
+]
