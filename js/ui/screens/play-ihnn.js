@@ -3,14 +3,11 @@ import { el, button } from "../dom.js";
 import { createCard, stufeName } from "../components/card.js";
 import { createTimer } from "../components/timer.js";
 import { createPlayerStrip } from "../components/player-strip.js";
-import { adjustClothing, totalPoints } from "../../core/scoring.js";
+import { adjustClothing } from "../../core/scoring.js";
+import { FLIP_VERZOEGERUNG, kleidungVon, markiereAenderungen, renderGoalBar, renderKeineKarten, createWakeLock } from "../play-common.js";
 import { bestaetigeErzaehlung } from "../../games/ich-hab-noch-nie.js";
 
-const KEINE_KARTEN = "Keine passenden Karten – Stufe oder Einstellungen ändern";
-const FLIP_VERZOEGERUNG = 650;
 const ERZAEHL_SEKUNDEN = 30;
-
-const kleidungVon = (state) => Object.fromEntries(state.session.spieler.map((p) => [p.id, p.kleidung]));
 
 registerScreen("play-ihnn", (root, params) => {
   const { mod, ctx, game } = params;
@@ -25,8 +22,6 @@ registerScreen("play-ihnn", (root, params) => {
   let schimmer = new Set();
   let timer = null;
   let flipId = null;
-  let wakeLock = null;
-  let disposed = false;
 
   const s = el("section", "screen play-screen play-ihnn");
   const top = el("div", "play-top");
@@ -47,23 +42,7 @@ registerScreen("play-ihnn", (root, params) => {
     flipId = null;
   };
 
-  async function sperre() {
-    try {
-      if (disposed || !navigator.wakeLock || document.visibilityState !== "visible") return;
-      if (wakeLock) return;
-      const l = await navigator.wakeLock.request("screen");
-      if (disposed || wakeLock) l.release().catch(() => {});
-      else {
-        wakeLock = l;
-        l.addEventListener?.("release", () => { if (wakeLock === l) wakeLock = null; });
-      }
-    } catch {
-      /* nicht unterstützt oder abgelehnt: ignorieren */
-    }
-  }
-  const sichtbar = () => {
-    if (document.visibilityState === "visible") sperre();
-  };
+  const wake = createWakeLock();
 
   function renderTop() {
     top.replaceChildren();
@@ -71,20 +50,8 @@ registerScreen("play-ihnn", (root, params) => {
     const info = el("div", "play-info");
     info.append(el("span", "pill", `Stufe ${state.stufe} · ${stufeName(state.stufe)}`), el("span", "muted", `Aussage ${state.aussagen + (phase === "erzaehl" ? 0 : 1)}`));
     top.append(info);
-    const g = state.session.gemeinsam;
-    if (g) {
-      const gesamt = totalPoints(state.session);
-      const box = el("div", "goal");
-      const bar = el("div", "bar");
-      const fill = el("div", "bar-fill");
-      fill.style.width = `${Math.min(100, Math.round((gesamt / g.ziel) * 100))}%`;
-      bar.append(fill);
-      bar.setAttribute("role", "progressbar");
-      bar.setAttribute("aria-valuenow", String(gesamt));
-      bar.setAttribute("aria-valuemax", String(g.ziel));
-      box.append(el("span", "goal-label", `${gesamt} / ${g.ziel}`), bar);
-      top.append(box);
-    }
+    const goal = renderGoalBar(state.session);
+    if (goal) top.append(goal);
   }
 
   function renderStrip() {
@@ -95,7 +62,7 @@ registerScreen("play-ihnn", (root, params) => {
         onKleidung: (id, delta) => {
           const vorher = kleidungVon(state);
           state = { ...state, session: adjustClothing(state.session, id, delta) };
-          markiereAenderungen(vorher);
+          markiere(vorher);
           renderStrip();
         },
         zeigePunkte: reg().punkteAn !== false && !state.session.gemeinsam,
@@ -103,13 +70,8 @@ registerScreen("play-ihnn", (root, params) => {
     );
   }
 
-  function markiereAenderungen(vorher) {
-    pop = new Set();
-    schimmer = new Set();
-    for (const p of state.session.spieler) {
-      if (vorher[p.id] !== p.kleidung) pop.add(p.id);
-      if (vorher[p.id] > 0 && p.kleidung === 0) schimmer.add(p.id);
-    }
+  function markiere(vorher) {
+    ({ pop, schimmer } = markiereAenderungen(state.session, vorher));
   }
 
   function setNotice(text) {
@@ -177,7 +139,7 @@ registerScreen("play-ihnn", (root, params) => {
     if (state.stufe !== stufeVorher) meldung += ` · Neue Stufe: ${stufeName(state.stufe)}`;
     anzeige = null;
     getroffen = new Set();
-    markiereAenderungen(vorher);
+    markiere(vorher);
     renderStrip();
     if (res.erzaehler) {
       erzaehlerId = res.erzaehler;
@@ -218,20 +180,18 @@ registerScreen("play-ihnn", (root, params) => {
 
   function renderKeine() {
     setNotice("");
-    const panel = el("div", "panel panel--form narrow");
-    panel.append(el("p", "", KEINE_KARTEN));
-    const chips = el("div", "chips");
-    for (const n of [1, 2, 3, ...(stufe4 ? [4] : [])]) {
-      const b = button(`Stufe ${n}`, () => {
-        state = mod.setStufe(state, n, { stufe4 });
-        meldung = `Stufe gewechselt: ${stufeName(state.stufe)}`;
-        ziehen();
-      }, "btn chip");
-      b.setAttribute("aria-pressed", String(n === state.stufe));
-      chips.append(b);
-    }
-    panel.append(chips, button("Runde beenden", () => go("awards", { session: state.session }), "btn"));
-    content.append(panel);
+    content.append(
+      renderKeineKarten({
+        stufe: state.stufe,
+        stufe4,
+        onStufe: (n) => {
+          state = mod.setStufe(state, n, { stufe4 });
+          meldung = `Stufe gewechselt: ${stufeName(state.stufe)}`;
+          ziehen();
+        },
+        onEnde: () => go("awards", { session: state.session }),
+      }),
+    );
   }
 
   function stoppen() {
@@ -245,14 +205,10 @@ registerScreen("play-ihnn", (root, params) => {
     renderTop();
     renderKarte(true);
   } else ziehen();
-  document.addEventListener("visibilitychange", sichtbar);
-  sperre();
+  wake.start();
 
   return () => {
-    disposed = true;
     stopTimer();
-    document.removeEventListener("visibilitychange", sichtbar);
-    wakeLock?.release().catch(() => {});
-    wakeLock = null;
+    wake.stop();
   };
 });

@@ -35,7 +35,7 @@ export function totalPoints(session) {
 const teile = (n) => (n === 1 ? "ein Teil" : `${n} Teile`);
 const punkteText = (n) => (n === 1 ? "1 Punkt" : `${n} Punkte`);
 
-/** Zieht bis zu `anzahl` Teile ab; liefert Stand und tatsächlich entfernte Teile. */
+/** Zieht bis zu `anzahl` Teile ab und liefert die tatsächlich entfernten; mutiert `draft` (nur für interne Wiederverwendung auf Kopien aus `kopie`). */
 export function ausziehen(draft, id, anzahl) {
   const p = draft.spieler.find((s) => s.id === id);
   if (!p) return 0;

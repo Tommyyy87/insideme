@@ -215,3 +215,10 @@ test("data/ich-hab-noch-nie.json: Testkarten gültig", () => {
   assert.ok(k.some((c) => c.minSpieler >= 3));
   for (const st of [1, 2, 3]) assert.ok(k.some((c) => c.stufe === st));
 });
+
+test("ungültige ihnnFolge fällt auf trinken zurück", () => {
+  const { state, ctx } = setup(3, { ihnnFolge: "quatsch" });
+  const s = abschliessen(naechsteKarte(state, null, ctx).state, { getroffenIds: ["a"] }, ctx).state;
+  assert.equal(s.session.stats.a.getrunken, 1);
+  assert.equal(kleidung(s.session, "a"), 3);
+});

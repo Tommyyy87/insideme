@@ -13,6 +13,7 @@ const FOLGEN = ["trinken", "ausziehen", "abwechselnd"];
 /**
  * Wertet eine Aussage aus. Rein: liefert eine neue Session.
  * folge: "trinken" | "ausziehen" | "abwechselnd" (gerade runde ausziehen, ungerade trinken).
+ * Entscheidung: `runde` ist bei „abwechselnd“ die laufende Aussage-Nummer (1, 2, 3 …), nicht die volle Runde.
  * Ausziehen bei 0 Kleidung wird zu Trinken. erzaehler: ID einer zufälligen getroffenen Person
  * (nur mit erzaehlAn, Chance 20 %) oder null.
  * @returns {{session: object, erzaehler: string|null, ausgezogen: string[], getrunken: string[]}}
