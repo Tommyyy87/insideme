@@ -80,3 +80,25 @@ test("Platzhalter: {partner} nur bei Partner-Karten oder Ausziehen des Partners,
     assert.ok(!/[{}]/.test(k.text.replace(/\{(name|partner|zufall)\}/g, "")), k.id);
   }
 });
+
+
+test("Texte, in denen Kleidung ausgezogen wird, tragen auszieh-Metadaten", () => {
+  const AUSZIEHEN = /\bzieh\w*\b[^.]*\baus\b|ausziehen|abstreif\w*|streift\b[^.]*\bab\b|abnehm\w*|nimmt\b[^.]*\bab\b|ablege\w*|\blegt\b[^.]*\bab\b|ablegt|öffnet\b[^.]*kleidungsst/i;
+  for (const k of WOP.filter((c) => c.art === "pflicht" && AUSZIEHEN.test(c.text))) assert.ok(k.auszieh, `${k.id}: ${k.text}`);
+});
+
+test("keine zwei Texte beginnen mit denselben 40 normalisierten Zeichen", () => {
+  const norm = (t) => t.toLowerCase().replace(/[^a-zäöüß0-9{}]+/g, " ").trim().slice(0, 40);
+  const seen = new Map();
+  for (const k of ALLE) {
+    const n = norm(k.text);
+    assert.ok(!seen.has(n), `${k.id} und ${seen.get(n)} beginnen gleich`);
+    seen.set(n, k.id);
+  }
+});
+
+test("keine Bewertung von Personen mit Zahlen oder Noten", () => {
+  for (const k of ALLE) {
+    assert.ok(!/\b(Note|Noten|Wertung|Punkte?) von \d|\d\s*bis\s*\d+|Haltungsnote|bewertet\b[^.]*\bmit\b/i.test(k.text), `${k.id}: ${k.text}`);
+  }
+});

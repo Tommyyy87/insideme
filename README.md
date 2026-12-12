@@ -7,7 +7,7 @@ Live: https://tommyyy87.github.io/insideme/
 
 ## Spiele und Funktionen
 
-- **Wahrheit oder Pflicht** und **Ich hab noch nie**, reihum für 2 bis 10 Personen (Paare oder Gruppen Erwachsener, 18+).
+- **Wahrheit oder Pflicht** und **Ich hab noch nie**, reihum ab 2 Personen (Paare oder Gruppen Erwachsener, 18+).
 - Rund 150 Karten für Wahrheit oder Pflicht und rund 120 für Ich hab noch nie, jeweils in den Stufen 1 Warm-up, 2 Flirt und 3 Heiß. Frech und sinnlich, aber nicht explizit.
 - Spielerregeln: Geschlecht und Vorlieben bestimmen, wer mit wem gepaart wird. Passt keine Person, wird die Karte übersprungen.
 - Kleidungszähler mit wählbarem Ausziehtempo (gemütlich, normal, schnell) und Karten, die nur gelten, wenn jemand nackt ist.
