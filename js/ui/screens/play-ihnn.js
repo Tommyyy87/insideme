@@ -1,10 +1,11 @@
 import { registerScreen, go } from "../router.js";
 import { el, button } from "../dom.js";
+import { icon } from "../icons.js";
 import { createCard, stufeName } from "../components/card.js";
 import { createTimer } from "../components/timer.js";
-import { createPlayerStrip } from "../components/player-strip.js";
+import { createPlayerStrip, anfangsbuchstabe } from "../components/player-strip.js";
 import { adjustClothing } from "../../core/scoring.js";
-import { FLIP_VERZOEGERUNG, kleidungVon, markiereAenderungen, renderGoalBar, renderKeineKarten, mitZielMeldung, createWakeLock, sichereSpiel, speicherHinweis } from "../play-common.js";
+import { FLIP_VERZOEGERUNG, KEINE_KARTEN, kleidungVon, markiereAenderungen, renderGoalBar, renderKeineKarten, mitZielMeldung, createWakeLock, sichereSpiel, speicherHinweis, kopfzeile, createSheetSlot, oeffneKleidungSheet } from "../play-common.js";
 import { bestaetigeErzaehlung } from "../../games/ich-hab-noch-nie.js";
 
 const ERZAEHL_SEKUNDEN = 30;
@@ -23,21 +24,28 @@ registerScreen("play-ihnn", (root, params) => {
   let timer = null;
   let flipId = null;
   let speicherFehler = false;
+  let aufgenommen = false; // offene Karte nach Neuladen: sofort aufgedeckt, ohne Austeilen
   const sichern = () => {
     speicherFehler = !sichereSpiel({ game, einstellungen: params.einstellungen }, state);
   };
 
-  const s = el("section", "screen play-screen play-ihnn");
-  const top = el("div", "play-top");
-  const stripBox = el("div", "strip-box");
-  const stage = el("div", "stage");
-  const notice = el("p", "notice", "");
+  const s = el("section", "play-screen play-ihnn");
+  const head = el("header", "play-head");
+  const meta = el("div", "play-meta");
+  const stripBox = el("div", "play-chips");
+  const main = el("div", "play-main");
+  const notice = el("p", "play-notice empty", "");
   notice.setAttribute("aria-live", "polite");
-  const content = el("div", "stage-content");
-  stage.append(notice, content);
-  s.append(top, stripBox, stage);
+  const content = el("div", "play-stage");
+  const side = el("div", "play-side");
+  const tilesBox = el("div", "ihnn-wrap");
+  const footer = el("footer", "footer-bar play-actions");
+  main.append(notice, content);
+  side.append(tilesBox, footer);
+  s.append(head, meta, stripBox, main, side);
   root.append(s);
 
+  const slot = createSheetSlot();
   const reg = () => state.session.regeln;
   const stopTimer = () => {
     timer?.stop();
@@ -49,15 +57,21 @@ registerScreen("play-ihnn", (root, params) => {
   const wake = createWakeLock();
 
   function renderTop() {
-    top.replaceChildren();
-    top.append(button("Stopp", () => stoppen(), "btn stop"));
-    const info = el("div", "play-info");
-    info.append(el("span", "pill", `Stufe ${state.stufe} · ${stufeName(state.stufe)}`), el("span", "muted", `Aussage ${state.aussagen + (phase === "erzaehl" ? 0 : 1)}`));
-    top.append(info);
+    const erzaehler = phase === "erzaehl" ? state.session.spieler.find((p) => p.id === erzaehlerId) : null;
+    head.replaceChildren(
+      ...kopfzeile({
+        name: erzaehler?.name,
+        symbol: "users",
+        titel: erzaehler ? `${erzaehler.name} erzählt` : "Ich hab noch nie",
+        stufe: state.stufe,
+        stufeName: stufeName(state.stufe),
+        zaehler: `Aussage ${state.aussagen + (phase === "erzaehl" ? 0 : 1)}`,
+        onStopp: () => stoppen(),
+      }),
+    );
     const goal = renderGoalBar(state.session);
-    if (goal) top.append(goal);
     const warn = speicherHinweis(speicherFehler);
-    if (warn) top.append(warn);
+    meta.replaceChildren(...[goal, warn].filter(Boolean));
   }
 
   function renderStrip() {
@@ -65,17 +79,22 @@ registerScreen("play-ihnn", (root, params) => {
       createPlayerStrip(state.session, {
         pop,
         schimmer,
-        onKleidung: (id, delta) => {
-          const vorher = kleidungVon(state);
-          state = { ...state, session: adjustClothing(state.session, id, delta) };
-          markiere(vorher);
-          sichern();
-          renderTop(); // Speicher-Warnung sofort zeigen
-          renderStrip();
+        onWahl: (id) => {
+          const p = state.session.spieler.find((x) => x.id === id);
+          if (p) oeffneKleidungSheet(slot, p, (delta) => aendereKleidung(id, delta));
         },
         zeigePunkte: reg().punkteAn !== false && !state.session.gemeinsam,
       }),
     );
+  }
+
+  function aendereKleidung(id, delta) {
+    const vorher = kleidungVon(state);
+    state = { ...state, session: adjustClothing(state.session, id, delta) };
+    markiere(vorher);
+    sichern();
+    renderTop(); // Speicher-Warnung sofort zeigen
+    renderStrip();
   }
 
   function markiere(vorher) {
@@ -89,7 +108,10 @@ registerScreen("play-ihnn", (root, params) => {
 
   function renderStage() {
     stopTimer();
+    slot.close();
     content.replaceChildren();
+    tilesBox.replaceChildren();
+    footer.replaceChildren();
     renderTop();
     if (phase === "keine") renderKeine();
     else if (phase === "erzaehl") renderErzaehl();
@@ -109,7 +131,9 @@ registerScreen("play-ihnn", (root, params) => {
     renderStage();
   }
 
-  function renderKarte(wiederaufgenommen = false) {
+  function renderKarte() {
+    const wiederaufgenommen = aufgenommen;
+    aufgenommen = false;
     setNotice(meldung);
     const karte = createCard({
       titel: anzeige.titel,
@@ -121,20 +145,27 @@ registerScreen("play-ihnn", (root, params) => {
     if (!wiederaufgenommen) flipId = setTimeout(karte.flip, FLIP_VERZOEGERUNG);
     content.append(karte.el);
 
-    content.append(el("p", "muted small ihnn-frage", "Wer hat das schon getan? Namen antippen."));
-    const kacheln = el("div", "ihnn-tiles");
-    const weiter = button("Weiter", () => weiterGeklickt(), "btn primary big");
+    const weiter = button("Weiter", () => weiterGeklickt(), "btn btn--primary play-main-action");
+    const kacheln = el("div", `ihnn-tiles${state.session.spieler.length > 4 ? " ihnn-tiles--3" : ""}`);
     for (const p of state.session.spieler) {
-      const b = button(p.name, () => {
+      const b = el("button", "btn ihnn-tile");
+      b.type = "button";
+      const name = el("span", "ihnn-tile__name", p.name);
+      const haken = icon("check", { size: 18 });
+      haken.classList.add("ihnn-tile__check");
+      b.append(haken, name);
+      const zeige = () => b.setAttribute("aria-pressed", String(getroffen.has(p.id)));
+      b.addEventListener("click", () => {
         if (getroffen.has(p.id)) getroffen.delete(p.id);
         else getroffen.add(p.id);
-        b.setAttribute("aria-pressed", String(getroffen.has(p.id)));
+        zeige();
         weiter.textContent = getroffen.size ? `Weiter (${getroffen.size})` : "Weiter";
-      }, "btn chip ihnn-tile");
-      b.setAttribute("aria-pressed", String(getroffen.has(p.id)));
+      });
+      zeige();
       kacheln.append(b);
     }
-    content.append(kacheln, weiter);
+    tilesBox.append(el("p", "hint ihnn-frage", "Wer hat das schon getan? Namen antippen."), kacheln);
+    footer.append(weiter);
   }
 
   function weiterGeklickt() {
@@ -167,16 +198,19 @@ registerScreen("play-ihnn", (root, params) => {
   function renderErzaehl() {
     setNotice(meldung);
     const name = state.session.spieler.find((p) => p.id === erzaehlerId)?.name ?? "?";
-    const panel = el("div", "panel panel--form erzaehl");
+    const panel = el("div", "glass play-panel erzaehl");
+    timer = createTimer(ERZAEHL_SEKUNDEN, { gross: true });
     panel.append(
-      el("p", "muted small", "Erzähl!"),
+      el("span", "avatar avatar--xl", anfangsbuchstabe(name)),
       el("h2", "erzaehl-name", name),
       el("p", "erzaehl-text", `${name}, erzähl uns die Geschichte dazu.`),
+      timer.el,
     );
-    timer = createTimer(ERZAEHL_SEKUNDEN);
-    const actions = el("div", "actions");
+    content.append(panel);
     const punkte = reg().punkteAn !== false ? " (+2)" : "";
-    actions.append(
+    const row = el("div", "play-actions__row play-actions__row--ende");
+    row.append(
+      button("Überspringen", () => naechste(), "btn"),
       button(`Erzählt${punkte}`, () => {
         const sessionVorher = state.session;
         state = { ...state, session: bestaetigeErzaehlung(state.session, erzaehlerId) };
@@ -184,17 +218,15 @@ registerScreen("play-ihnn", (root, params) => {
         sichern();
         renderStrip();
         naechste();
-      }, "btn primary big"),
-      button("Überspringen", () => naechste(), "btn big"),
+      }, "btn btn--primary play-main-action"),
     );
-    panel.append(timer.el, actions);
-    content.append(panel);
+    footer.append(row);
   }
 
-  function renderKeine() {
-    setNotice("");
-    content.append(
-      renderKeineKarten({
+  function oeffneKeine() {
+    slot.open({
+      title: "Keine Karten mehr",
+      content: renderKeineKarten({
         stufe: state.stufe,
         stufe4,
         onStufe: (n) => {
@@ -205,7 +237,18 @@ registerScreen("play-ihnn", (root, params) => {
         },
         onEnde: () => go("awards", { session: state.session }),
       }),
-    );
+    });
+  }
+
+  function renderKeine() {
+    setNotice("");
+    const leer = el("div", "glass play-empty");
+    const disc = el("span", "icon-disc icon-disc--quiet icon-disc--lg");
+    disc.append(icon("cards", { size: 26 }));
+    leer.append(disc, el("p", "play-empty__text", KEINE_KARTEN));
+    content.append(leer);
+    footer.append(button("Stufe ändern", oeffneKeine, "btn btn--primary play-main-action"));
+    oeffneKeine();
   }
 
   function stoppen() {
@@ -216,13 +259,14 @@ registerScreen("play-ihnn", (root, params) => {
   if (state.aktuelleKarte) {
     anzeige = mod.naechsteKarte(state, null, ctx).anzeige;
     phase = "karte";
-    renderTop();
-    renderKarte(true);
+    aufgenommen = true;
+    renderStage();
   } else ziehen();
   wake.start();
 
   return () => {
     stopTimer();
+    slot.close();
     wake.stop();
   };
 });

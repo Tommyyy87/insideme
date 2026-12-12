@@ -1,44 +1,41 @@
-// Spielerleiste: Name, Punkte, Kleidungszähler (+/−) und „nackt“-Abzeichen. Auch im Zwischenstand genutzt.
-import { el, button } from "../dom.js";
+// Spielerleiste: ein Chip je Person (Avatar, Name, Punkte, Kleidung, „nackt“). Tippen auf einen Chip → onWahl(id),
+// z. B. für das Kleidungs-Sheet. Der aktive Chip ist hervorgehoben.
+import { el } from "../dom.js";
+import { icon } from "../icons.js";
+
+export const anfangsbuchstabe = (name) => [...String(name ?? "").trim()][0] ?? "?";
 
 /**
  * @param {object} session
- * @param {{aktivId?:string|null, onKleidung?:((id:string, delta:number)=>void)|null, pop?:Set<string>, schimmer?:Set<string>, zeigePunkte?:boolean, zeigeJoker?:boolean}} opt
+ * @param {{aktivId?:string|null, onWahl?:((id:string)=>void)|null, pop?:Set<string>, schimmer?:Set<string>, zeigePunkte?:boolean, zeigeJoker?:boolean}} opt
  */
-export function createPlayerStrip(session, { aktivId = null, onKleidung = null, pop = new Set(), schimmer = new Set(), zeigePunkte = true, zeigeJoker = false } = {}) {
+export function createPlayerStrip(session, { aktivId = null, onWahl = null, pop = new Set(), schimmer = new Set(), zeigePunkte = true, zeigeJoker = false } = {}) {
   const strip = el("div", "player-strip");
   strip.setAttribute("role", "list");
   for (const p of session.spieler) {
-    const chip = el("div", `pchip${p.id === aktivId ? " active" : ""}`);
-    chip.setAttribute("role", "listitem");
+    const item = el("div", "pchip-item");
+    item.setAttribute("role", "listitem");
+    const chip = el(onWahl ? "button" : "div", `pchip${p.id === aktivId ? " active" : ""}`);
+    if (onWahl) {
+      chip.type = "button";
+      chip.addEventListener("click", () => onWahl(p.id));
+    }
+    chip.setAttribute("aria-label", `${p.name}: ${p.kleidung} Kleidungsstücke${zeigePunkte ? `, ${session.punkte[p.id] ?? 0} Punkte` : ""}${p.id === aktivId ? ", ist dran" : ""}${onWahl ? ". Antippen, um die Kleidung zu ändern" : ""}`);
     if (p.id === aktivId) chip.setAttribute("aria-current", "true");
 
-    const head = el("div", "pchip-head");
-    head.append(el("span", "pname", p.name));
-    if (zeigePunkte) head.append(el("span", "ppoints", `${session.punkte[p.id] ?? 0} P.`));
-    chip.append(head);
-
-    const cloth = el("div", "cloth");
-    if (onKleidung) {
-      const minus = button("−", () => onKleidung(p.id, -1), "btn mini");
-      minus.setAttribute("aria-label", `${p.name}: ein Kleidungsstück weniger`);
-      minus.disabled = p.kleidung <= 0;
-      cloth.append(minus);
-    }
-    const val = el("span", `cval${pop.has(p.id) ? " pop" : ""}`, String(p.kleidung));
-    val.setAttribute("aria-label", `${p.kleidung} Kleidungsstücke`);
-    cloth.append(val);
-    if (onKleidung) {
-      const plus = button("+", () => onKleidung(p.id, 1), "btn mini");
-      plus.setAttribute("aria-label", `${p.name}: ein Kleidungsstück mehr`);
-      plus.disabled = p.kleidung >= 10;
-      cloth.append(plus);
-    }
-    cloth.append(el("span", "clabel", "Teile"));
-    if (p.kleidung === 0) cloth.append(el("span", `badge-nackt${schimmer.has(p.id) ? " shimmer" : ""}`, "nackt"));
-    chip.append(cloth);
-    if (zeigeJoker) chip.append(el("span", "pjoker muted small", `Joker: ${session.joker[p.id] ?? 0}`));
-    strip.append(chip);
+    chip.append(el("span", "avatar avatar--s", anfangsbuchstabe(p.name)));
+    const main = el("span", "pchip__main");
+    const line1 = el("span", "pchip__line");
+    line1.append(el("span", "pname", p.name));
+    if (zeigePunkte) line1.append(el("span", "ppoints", `${session.punkte[p.id] ?? 0} P.`));
+    const line2 = el("span", "pchip__line pchip__meta");
+    line2.append(icon("hanger", { size: 16 }), el("span", `cval${pop.has(p.id) ? " pop" : ""}`, String(p.kleidung)));
+    if (p.kleidung === 0) line2.append(el("span", `badge badge-nackt${schimmer.has(p.id) ? " shimmer" : ""}`, "nackt"));
+    if (zeigeJoker) line2.append(el("span", "pjoker", `Joker ${session.joker[p.id] ?? 0}`));
+    main.append(line1, line2);
+    chip.append(main);
+    item.append(chip);
+    strip.append(item);
   }
   return strip;
 }

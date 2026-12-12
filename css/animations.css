@@ -35,10 +35,24 @@ body::before {
 .start-game { animation: deal-in 0.5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 0.1s); }
 .deal-in { animation: deal-in 0.5s cubic-bezier(.2,.8,.2,1) both; }
 
-/* Karte umdrehen (Klasse .flipped am Container mit .card-inner) */
-.flip { perspective: 1200px; }
-.flip .card-inner { transition: transform 0.6s ease; transform-style: preserve-3d; }
+/* Karte austeilen: von unten auf den Tisch, leicht gedreht (nur transform/opacity) */
+@keyframes card-deal {
+  from { opacity: 0; transform: translate3d(0, 44px, 0) rotate(-4deg) scale(0.92); }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: none; }
+}
+.card-deal { animation: card-deal 0.55s cubic-bezier(.2,.9,.25,1.05) both; }
+
+/* Karte umdrehen: .flipped = Endzustand (auch ohne Animation), .flipping spielt die Drehung mit kleinem Anheben */
+.flip { perspective: 1400px; }
+.flip .card-inner { transform-style: preserve-3d; }
 .flip.flipped .card-inner { transform: rotateY(180deg); }
+@keyframes card-flip {
+  0% { transform: rotateY(0deg) scale(1); }
+  45% { transform: rotateY(90deg) scale(1.07); }
+  100% { transform: rotateY(180deg) scale(1); }
+}
+.flip.flipping .card-inner { animation: card-flip 0.75s cubic-bezier(.3,.7,.25,1) both; }
 .flip .card-front, .flip .card-back { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .flip .card-back { transform: rotateY(180deg); }
 

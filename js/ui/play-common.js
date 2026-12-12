@@ -1,5 +1,9 @@
 // Gemeinsame Bausteine der Spielbildschirme (play.js, play-ihnn.js).
 import { el, button } from "./dom.js";
+import { icon } from "./icons.js";
+import { sheet, stepper } from "./layout.js";
+import { flammen } from "./components/card.js";
+import { anfangsbuchstabe } from "./components/player-strip.js";
 import { totalPoints, zielNeuErreicht, zielMeldung } from "../core/scoring.js";
 import { store, persistent } from "./store.js";
 import { autosave } from "../core/saves.js";
@@ -42,13 +46,93 @@ export function renderGoalBar(session) {
   return box;
 }
 
-/** „Keine passenden Karten“-Panel mit Stufenwahl. onStufe(n), onEnde() */
+/**
+ * Kopfzeile des Spielbildschirms: Avatar (oder Symbol), Titel, Untertitel, Stopp-Symbol oben rechts.
+ * @param {{name?:string, symbol?:string, titel:string, stufe:number, stufeName:string, zaehler:string, onStopp:()=>void}} opt
+ */
+export function kopfzeile({ name, symbol = "cards", titel, stufe, stufeName, zaehler, onStopp }) {
+  const lead = name !== undefined ? el("span", "avatar play-head__avatar", anfangsbuchstabe(name)) : el("span", "icon-disc icon-disc--quiet play-head__avatar");
+  if (name === undefined) lead.append(icon(symbol, { size: 22 }));
+  const text = el("div", "play-head__text");
+  const sub = el("p", "play-head__sub");
+  sub.append(el("span", "", `Stufe ${stufe} · ${stufeName}`), el("span", "play-head__count", zaehler));
+  text.append(el("h1", "play-head__name", titel), sub);
+  const stopp = el("button", "btn btn--icon play-head__stop");
+  stopp.type = "button";
+  stopp.setAttribute("aria-label", "Stopp");
+  stopp.append(icon("stop", { size: 20 }));
+  stopp.addEventListener("click", onStopp);
+  return [lead, text, stopp];
+}
+
+/**
+ * Ein offenes Sheet pro Bildschirm. open() ersetzt ein offenes; close() schließt ohne onDismiss;
+ * onDismiss läuft nur, wenn die Person es selbst schließt (X, Escape, Hintergrund).
+ */
+export function createSheetSlot() {
+  let aktuell = null;
+  return {
+    open({ title, content, onDismiss, autofocus = true }) {
+      this.close();
+      const marke = {};
+      aktuell = marke;
+      marke.h = sheet({
+        title,
+        content,
+        autofocus,
+        onClose: () => {
+          if (aktuell !== marke) return;
+          aktuell = null;
+          onDismiss?.();
+        },
+      });
+    },
+    close() {
+      const m = aktuell;
+      aktuell = null;
+      m?.h.close();
+    },
+    get offen() {
+      return aktuell !== null;
+    },
+  };
+}
+
+/** Kleidungs-Sheet für eine Person: Stepper 0–10. onAendern(delta) wird je Schritt aufgerufen. */
+export function oeffneKleidungSheet(slot, spieler, onAendern) {
+  const body = el("div", "kleidung-sheet");
+  const wer = el("div", "kleidung-sheet__who");
+  const info = el("p", "hint kleidung-sheet__info");
+  const zeigeInfo = (n) => { info.textContent = n === 0 ? "Nackt – nichts mehr zum Ausziehen" : n === 1 ? "Ein Kleidungsstück am Körper" : `${n} Kleidungsstücke am Körper`; };
+  wer.append(el("span", "avatar", anfangsbuchstabe(spieler.name)), el("span", "kleidung-sheet__name", spieler.name));
+  let letzter = spieler.kleidung;
+  const st = stepper({
+    value: spieler.kleidung,
+    min: 0,
+    max: 10,
+    onChange: (v) => {
+      const d = v - letzter;
+      letzter = v;
+      zeigeInfo(v);
+      onAendern(d);
+    },
+  });
+  st.classList.add("kleidung-sheet__stepper");
+  zeigeInfo(spieler.kleidung);
+  body.append(wer, st, info, button("Fertig", () => slot.close(), "btn btn--primary"));
+  slot.open({ title: "Kleidung ändern", content: body });
+}
+
+/** „Keine passenden Karten“-Inhalt mit Stufenwahl (für ein Sheet). onStufe(n), onEnde() */
 export function renderKeineKarten({ stufe, stufe4 = false, onStufe, onEnde }) {
-  const panel = el("div", "panel panel--form narrow");
-  panel.append(el("p", "", KEINE_KARTEN));
-  const chips = el("div", "chips");
+  const panel = el("div", "keine-sheet");
+  panel.append(el("p", "keine-sheet__text", KEINE_KARTEN));
+  const chips = el("div", "keine-sheet__stufen");
   for (const n of [1, 2, 3, ...(stufe4 ? [4] : [])]) {
-    const b = button(`Stufe ${n}`, () => onStufe(n), "btn chip");
+    const b = el("button", "btn chip keine-sheet__stufe");
+    b.type = "button";
+    b.append(el("span", "", `Stufe ${n}`));
+    b.addEventListener("click", () => onStufe(n));
     b.setAttribute("aria-pressed", String(n === stufe));
     chips.append(b);
   }

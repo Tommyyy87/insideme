@@ -1,10 +1,11 @@
 import { registerScreen, go } from "../router.js";
 import { el, button } from "../dom.js";
-import { createCard, stufeName } from "../components/card.js";
+import { icon } from "../icons.js";
+import { createCard, createDeck, stufeName } from "../components/card.js";
 import { createTimer } from "../components/timer.js";
 import { createPlayerStrip } from "../components/player-strip.js";
 import { adjustClothing } from "../../core/scoring.js";
-import { KEINE_KARTEN, FLIP_VERZOEGERUNG, kleidungVon, markiereAenderungen, renderGoalBar, renderKeineKarten, mitZielMeldung, createWakeLock, sichereSpiel, speicherHinweis } from "../play-common.js";
+import { KEINE_KARTEN, FLIP_VERZOEGERUNG, kleidungVon, markiereAenderungen, renderGoalBar, renderKeineKarten, mitZielMeldung, createWakeLock, sichereSpiel, speicherHinweis, kopfzeile, createSheetSlot, oeffneKleidungSheet } from "../play-common.js";
 import { mehrheitGelogen } from "../../games/wahrheit-oder-pflicht.js";
 
 export { KEINE_KARTEN };
@@ -17,6 +18,7 @@ registerScreen("play", (root, params) => {
   let anzeige = null;
   let meldung = params.meldung ?? "";
   let vote = null;
+  let voteBody = null;
   let pop = new Set();
   let schimmer = new Set();
   let timer = null;
@@ -32,17 +34,22 @@ registerScreen("play", (root, params) => {
   }
   let wiederaufgenommen = phase === "karte";
 
-  const s = el("section", "screen play-screen");
-  const top = el("div", "play-top");
-  const stripBox = el("div", "strip-box");
-  const stage = el("div", "stage");
-  const notice = el("p", "notice", "");
+  const s = el("section", "play-screen");
+  const head = el("header", "play-head");
+  const meta = el("div", "play-meta");
+  const stripBox = el("div", "play-chips");
+  const main = el("div", "play-main");
+  const notice = el("p", "play-notice empty", "");
   notice.setAttribute("aria-live", "polite");
-  const content = el("div", "stage-content");
-  stage.append(notice, content);
-  s.append(top, stripBox, stage);
+  const content = el("div", "play-stage");
+  const side = el("div", "play-side");
+  const footer = el("footer", "footer-bar play-actions");
+  main.append(notice, content);
+  side.append(footer);
+  s.append(head, meta, stripBox, main, side);
   root.append(s);
 
+  const slot = createSheetSlot();
   const aktiv = () => state.session.spieler[state.aktivIndex];
   const reg = () => state.session.regeln;
   const stopTimer = () => {
@@ -53,17 +60,21 @@ registerScreen("play", (root, params) => {
   };
 
   const wake = createWakeLock();
-  // ---- Kopfleiste ----
+  // ---- Kopfzeile ----
   function renderTop() {
-    top.replaceChildren();
-    top.append(button("Stopp", () => stoppen(), "btn stop"));
-    const info = el("div", "play-info");
-    info.append(el("span", "pill", `Stufe ${state.stufe} · ${stufeName(state.stufe)}`), el("span", "muted", `Runde ${state.runden + 1}`));
-    top.append(info);
+    head.replaceChildren(
+      ...kopfzeile({
+        name: aktiv().name,
+        titel: `${aktiv().name} ist dran`,
+        stufe: state.stufe,
+        stufeName: stufeName(state.stufe),
+        zaehler: `Runde ${state.runden + 1}`,
+        onStopp: () => stoppen(),
+      }),
+    );
     const goal = renderGoalBar(state.session);
-    if (goal) top.append(goal);
     const warn = speicherHinweis(speicherFehler);
-    if (warn) top.append(warn);
+    meta.replaceChildren(...[goal, warn].filter(Boolean));
   }
 
   function renderStrip() {
@@ -72,17 +83,23 @@ registerScreen("play", (root, params) => {
         aktivId: aktiv().id,
         pop,
         schimmer,
-        onKleidung: (id, delta) => {
-          const vorher = kleidungVon(state);
-          state = { ...state, session: adjustClothing(state.session, id, delta) };
-          markiere(vorher);
-          sichern();
-          renderTop(); // Speicher-Warnung sofort zeigen
-          renderStrip();
+        onWahl: (id) => {
+          const p = state.session.spieler.find((x) => x.id === id);
+          if (p) oeffneKleidungSheet(slot, p, (delta) => aendereKleidung(id, delta));
         },
         zeigePunkte: reg().punkteAn !== false && !state.session.gemeinsam,
       }),
     );
+    stripBox.querySelector(".pchip.active")?.scrollIntoView?.({ inline: "center", block: "nearest" });
+  }
+
+  function aendereKleidung(id, delta) {
+    const vorher = kleidungVon(state);
+    state = { ...state, session: adjustClothing(state.session, id, delta) };
+    markiere(vorher);
+    sichern();
+    renderTop(); // Speicher-Warnung sofort zeigen
+    renderStrip();
   }
 
   function markiere(vorher) {
@@ -104,24 +121,23 @@ registerScreen("play", (root, params) => {
 
   function renderStage() {
     stopTimer();
+    slot.close();
     content.replaceChildren();
+    footer.replaceChildren();
     if (phase === "idle") renderIdle();
     else if (phase === "keine") renderKeine();
-    else if (phase === "abstimmung") renderAbstimmung();
     else renderKarte();
   }
 
   function renderIdle() {
     setNotice(meldung);
-    const turn = el("div", "turn deal-in");
-    turn.append(el("span", "muted small", "Am Zug"), el("h2", "turn-name", aktiv().name));
-    const choices = el("div", "choices");
-    choices.append(
-      button("Wahrheit", () => ziehen("wahrheit"), "btn primary big"),
-      button("Pflicht", () => ziehen("pflicht"), "btn primary big"),
-      button(reg().punkteAn !== false ? "Zufall (+1 Punkt)" : "Zufall", () => ziehen("zufall"), "btn primary big"),
-    );
-    content.append(turn, choices);
+    content.append(createDeck({ name: aktiv().name, text: "wählt Wahrheit, Pflicht oder Zufall" }));
+    const row = el("div", "play-actions__row play-actions__row--choices");
+    const zufall = button("", () => ziehen("zufall"), "btn play-zufall");
+    zufall.append(icon("sparkle", { size: 18 }), el("span", "play-zufall__label", "Zufall"));
+    if (reg().punkteAn !== false) zufall.append(el("span", "btn__label", "+1 Punkt"));
+    row.append(button("Wahrheit", () => ziehen("wahrheit"), "btn btn--primary play-choice"), button("Pflicht", () => ziehen("pflicht"), "btn btn--primary play-choice"), zufall);
+    footer.append(row);
   }
 
   function ziehen(auswahl) {
@@ -142,7 +158,8 @@ registerScreen("play", (root, params) => {
   }
 
   function renderKarte() {
-    setNotice(phase === "strafe" ? "Strafe: Wie soll es sein?" : "");
+    setNotice("");
+    if (anzeige.timer) timer = createTimer(anzeige.timer);
     const karte = createCard({
       titel: anzeige.titel,
       text: state.aktuelleKarte.text,
@@ -151,42 +168,49 @@ registerScreen("play", (root, params) => {
       hinweise: hinweise(),
       aufgedeckt: wiederaufgenommen,
       animiert: !wiederaufgenommen,
+      fuss: timer?.el ?? null,
     });
     if (!wiederaufgenommen) flipId = setTimeout(karte.flip, FLIP_VERZOEGERUNG);
     content.append(karte.el);
 
-    if (anzeige.timer) {
-      timer = createTimer(anzeige.timer);
-      content.append(timer.el);
+    // Nebenaktionen oben, Hauptaktion zuunterst (unter dem Daumen)
+    const row = el("div", "play-actions__row");
+    const joker = state.session.joker[aktiv().id] ?? 0;
+    const jokerKnopf = button("", () => abschliessen("joker"), "btn");
+    jokerKnopf.append(icon("joker", { size: 18 }), document.createTextNode(`Joker (${joker})`));
+    row.append(jokerKnopf, button("Strafe", () => (reg().strafeFrei ? waehleStrafe() : abschliessen("strafe")), "btn"));
+    if (anzeige.aktionen.includes("gelogen") && state.session.spieler.length > 1) {
+      row.append(button("Gelogen?", startAbstimmung, "btn"));
     }
+    footer.append(row, button("Erledigt", () => abschliessen("erledigt"), "btn btn--primary play-main-action"));
 
-    const actions = el("div", "actions");
-    if (phase === "strafe") {
-      const ausziehen = button("Ausziehen", () => abschliessen({ ergebnis: "strafe", strafeWahl: "ausziehen" }), "btn primary big");
-      ausziehen.disabled = aktiv().kleidung <= 0; // nichts mehr anzuziehen: nur Trinken
-      actions.append(
-        ausziehen,
-        button("Trinken", () => abschliessen({ ergebnis: "strafe", strafeWahl: "trinken" }), "btn primary big"),
-        button("Zurück", () => { phase = "karte"; wiederaufgenommen = true; renderStage(); }, "btn big"),
-      );
-    } else {
-      const joker = state.session.joker[aktiv().id] ?? 0;
-      actions.append(
-        button("Erledigt", () => abschliessen("erledigt"), "btn primary big"),
-        button(`Joker (${joker})`, () => abschliessen("joker"), "btn big"),
-        button("Strafe", () => (reg().strafeFrei ? waehleStrafe() : abschliessen("strafe")), "btn big"),
-      );
-      if (anzeige.aktionen.includes("gelogen") && state.session.spieler.length > 1) {
-        actions.append(button("Gelogen?", startAbstimmung, "btn big"));
-      }
-    }
-    content.append(actions);
+    if (phase === "strafe") oeffneStrafe();
+    else if (phase === "abstimmung") oeffneVote();
   }
 
+  // ---- Strafe (strafeFrei) ----
   function waehleStrafe() {
     phase = "strafe";
     wiederaufgenommen = true;
     renderStage();
+  }
+
+  function zurueckZurKarte() {
+    vote = null;
+    phase = "karte";
+    wiederaufgenommen = true;
+    renderStage();
+  }
+
+  function oeffneStrafe() {
+    const body = el("div", "strafe-sheet");
+    const leer = aktiv().kleidung <= 0;
+    const ausziehen = button("Ausziehen", () => abschliessen({ ergebnis: "strafe", strafeWahl: "ausziehen" }), "btn btn--primary play-choice");
+    ausziehen.disabled = leer; // nichts mehr anzuziehen: nur Trinken
+    const row = el("div", "play-actions__row");
+    row.append(ausziehen, button("Trinken", () => abschliessen({ ergebnis: "strafe", strafeWahl: "trinken" }), "btn btn--primary play-choice"));
+    body.append(el("p", "hint", leer ? `${aktiv().name} hat nichts mehr zum Ausziehen – es bleibt nur Trinken.` : `${aktiv().name} wählt die Strafe.`), row, button("Zurück", zurueckZurKarte, "btn btn--ghost"));
+    slot.open({ title: "Strafe: Wie soll es sein?", content: body, onDismiss: zurueckZurKarte });
   }
 
   function abschliessen(aktion, praefix = "") {
@@ -216,30 +240,41 @@ registerScreen("play", (root, params) => {
     const wahlberechtigt = state.session.spieler.filter((p) => p.id !== aktiv().id);
     vote = { wahlberechtigt, i: 0, ja: 0 };
     phase = "abstimmung";
+    wiederaufgenommen = true;
     renderStage();
   }
 
-  function renderAbstimmung() {
+  function oeffneVote() {
+    voteBody = el("div", "vote-sheet");
+    fuelleVote();
+    slot.open({ title: "Gelogen?", content: voteBody, onDismiss: zurueckZurKarte });
+  }
+
+  function fuelleVote() {
     const { wahlberechtigt, i } = vote;
     setNotice(`Abstimmung ${i + 1} von ${wahlberechtigt.length}`);
-    const panel = el("div", "panel panel--form vote");
-    panel.append(
-      el("p", "muted small", `Tablet an ${wahlberechtigt[i].name} geben`),
-      el("h2", "vote-q", `${wahlberechtigt[i].name}: Hat ${aktiv().name} gelogen?`),
+    const dots = el("div", "vote-dots");
+    dots.setAttribute("aria-hidden", "true");
+    wahlberechtigt.forEach((_, k) => dots.append(el("span", `vote-dot${k < i ? " done" : k === i ? " now" : ""}`)));
+    const row = el("div", "play-actions__row");
+    row.append(button("Ja", () => stimme(true), "btn btn--primary play-choice"), button("Nein", () => stimme(false), "btn btn--primary play-choice"));
+    voteBody.replaceChildren(
+      dots,
+      el("p", "hint", `Abstimmung ${i + 1} von ${wahlberechtigt.length}. Tablet an ${wahlberechtigt[i].name} geben`),
+      el("h3", "vote-q", `${wahlberechtigt[i].name}: Hat ${aktiv().name} gelogen?`),
+      row,
+      button("Abbrechen", zurueckZurKarte, "btn btn--ghost"),
     );
-    const row = el("div", "choices");
-    row.append(
-      button("Ja", () => stimme(true), "btn primary big"),
-      button("Nein", () => stimme(false), "btn primary big"),
-    );
-    panel.append(row, button("Abbrechen", () => { phase = "karte"; wiederaufgenommen = true; vote = null; renderStage(); }, "btn"));
-    content.append(panel);
   }
 
   function stimme(ja) {
     if (ja) vote.ja += 1;
     vote.i += 1;
-    if (vote.i < vote.wahlberechtigt.length) return renderStage();
+    if (vote.i < vote.wahlberechtigt.length) {
+      fuelleVote();
+      voteBody.querySelector("button")?.focus();
+      return;
+    }
     const { ja: jas, wahlberechtigt } = vote;
     const gelogen = mehrheitGelogen(jas, wahlberechtigt.length);
     vote = null;
@@ -247,10 +282,10 @@ registerScreen("play", (root, params) => {
   }
 
   // ---- Keine Karten ----
-  function renderKeine() {
-    setNotice("");
-    content.append(
-      renderKeineKarten({
+  function oeffneKeine() {
+    slot.open({
+      title: "Keine Karten mehr",
+      content: renderKeineKarten({
         stufe: state.stufe,
         stufe4,
         onStufe: (n) => {
@@ -263,7 +298,18 @@ registerScreen("play", (root, params) => {
         },
         onEnde: () => go("awards", { session: state.session }),
       }),
-    );
+    });
+  }
+
+  function renderKeine() {
+    setNotice("");
+    const leer = el("div", "glass play-empty");
+    const disc = el("span", "icon-disc icon-disc--quiet icon-disc--lg");
+    disc.append(icon("cards", { size: 26 }));
+    leer.append(disc, el("p", "play-empty__text", KEINE_KARTEN));
+    content.append(leer);
+    footer.append(button("Stufe ändern", oeffneKeine, "btn btn--primary play-main-action"));
+    oeffneKeine();
   }
 
   function stoppen() {
@@ -275,9 +321,10 @@ registerScreen("play", (root, params) => {
   renderStage();
   wake.start();
 
-  // Aufräumen beim Verlassen: Wake Lock freigeben, Timer stoppen.
+  // Aufräumen beim Verlassen: Wake Lock freigeben, Timer stoppen, Sheet schließen.
   return () => {
     stopTimer();
+    slot.close();
     wake.stop();
   };
 });
