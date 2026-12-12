@@ -2,6 +2,7 @@
 const screens = new Map();
 let root = null;
 let current = null;
+let cleanup = null;
 
 export function registerScreen(name, render) {
   screens.set(name, render);
@@ -24,14 +25,43 @@ function placeholder(el, name) {
   el.append(wrap);
 }
 
-/** Wechselt den Bildschirm mit kurzer Überblendung. Unbekannte Namen zeigen „Kommt bald“. */
+function errorPanel(el, err) {
+  console.error(err);
+  const wrap = document.createElement("section");
+  wrap.className = "screen center";
+  wrap.innerHTML = `<h1>Hoppla, da ist etwas schiefgelaufen</h1><p class="muted"></p><button class="btn primary" type="button">Zur Startseite</button>`;
+  wrap.querySelector("p").textContent = String(err?.message ?? err);
+  wrap.querySelector("button").addEventListener("click", () => go("home"));
+  el.replaceChildren(wrap);
+}
+
+/**
+ * Wechselt den Bildschirm mit kurzer Überblendung. Unbekannte Namen zeigen „Kommt bald“.
+ * Gibt render eine Funktion zurück, wird sie vor dem nächsten Bildschirm aufgerufen (Aufräumen).
+ * Wirft render, erscheint eine Fehlerseite mit „Zur Startseite“.
+ */
 export function go(name, params = {}) {
   if (!root) throw new Error("Router nicht initialisiert");
+  if (cleanup) {
+    const fn = cleanup;
+    cleanup = null;
+    try {
+      fn();
+    } catch (err) {
+      console.error(err);
+    }
+  }
   current = name;
   root.replaceChildren();
   const render = screens.get(name);
-  if (render) render(root, params);
-  else placeholder(root, name);
+  try {
+    if (render) {
+      const result = render(root, params);
+      if (typeof result === "function") cleanup = result;
+    } else placeholder(root, name);
+  } catch (err) {
+    errorPanel(root, err);
+  }
   // Animation neu starten
   root.classList.remove("screen-enter");
   void root.offsetWidth;

@@ -1,0 +1,14 @@
+[
+  {"id":"w1-eindruck","art":"wahrheit","stufe":1,"typ":"solo","text":"{name}, was war dein erster Gedanke, als du {zufall} zum ersten Mal gesehen hast?","timer":null,"minSpieler":2},
+  {"id":"w1-date","art":"wahrheit","stufe":1,"typ":"solo","text":"{name}, erzähl vom peinlichsten Date deines Lebens – mit allen Details.","timer":null,"minSpieler":2},
+  {"id":"p1-kompliment","art":"pflicht","stufe":1,"typ":"partner","text":"{name} macht {partner} ein Kompliment, das ruhig ein bisschen zu lange dauern darf.","timer":30,"minSpieler":2},
+  {"id":"p1-zeigen","art":"pflicht","stufe":1,"typ":"gruppe","text":"Auf drei zeigen alle gleichzeitig auf die Person mit dem besten Flirtblick. Wer die meisten Finger kassiert, verbeugt sich.","timer":null,"minSpieler":3},
+  {"id":"w2-schoene-augen","art":"wahrheit","stufe":2,"typ":"solo","text":"{name}, wann hast du zuletzt jemandem schöne Augen gemacht – und hat es funktioniert?","timer":null,"minSpieler":2},
+  {"id":"w2-schwach","art":"wahrheit","stufe":2,"typ":"partner","text":"{name}, was an {partner} macht dich ein kleines bisschen schwach?","timer":null,"minSpieler":2},
+  {"id":"p2-ausziehen","art":"pflicht","stufe":2,"typ":"solo","text":"{name} zieht ein Kleidungsstück aus und verrät, warum es ausgerechnet dieses ist.","auszieh":{"wer":"name","anzahl":1},"timer":null,"minSpieler":2},
+  {"id":"p2-schultern","art":"pflicht","stufe":2,"typ":"partner","text":"{name} massiert {partner} eine Minute lang die Schultern. Ohne Eile.","timer":60,"minSpieler":2},
+  {"id":"p2-partner-aus","art":"pflicht","stufe":2,"typ":"partner","text":"{name} sucht aus, welches Kleidungsstück {partner} ablegen soll – und {partner} fügt sich.","auszieh":{"wer":"partner","anzahl":1},"timer":null,"minSpieler":2},
+  {"id":"w3-trick","art":"wahrheit","stufe":3,"typ":"solo","text":"{name}, verrate deinen Verführungstrick, der garantiert wirkt.","timer":null,"minSpieler":2},
+  {"id":"p3-kuss","art":"pflicht","stufe":3,"typ":"partner","text":"{name} küsst {partner}, als wäre der Rest des Raums gar nicht da.","timer":30,"minSpieler":2},
+  {"id":"p3-fluestern","art":"pflicht","stufe":3,"typ":"gruppe","text":"Alle schließen die Augen. {zufall} flüstert {name} etwas Verruchtes ins Ohr.","timer":null,"minSpieler":3}
+]
