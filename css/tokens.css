@@ -1,0 +1,47 @@
+/* Design-Tokens: Schrift, Abstände, Radien, Schatten. Keine Farbliterale; Farben kommen aus den --c-* Variablen (themes.js / style.css). */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("../fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2-variations"), url("../fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");
+}
+
+:root {
+  --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  /* Abstände (4-px-Raster) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Radien: je größer das Element, desto runder */
+  --radius-s: 10px;
+  --radius-m: 16px;
+  --radius-l: 24px;
+  --radius-xl: 32px;
+
+  /* Schriftgrößen: Fließtext >= 16 px auf dem Handy, wächst bis zum iPad */
+  --fs-xs: clamp(0.8125rem, 0.78rem + 0.15vw, 0.9375rem);
+  --fs-sm: clamp(0.9375rem, 0.9rem + 0.2vw, 1.0625rem);
+  --fs-md: clamp(1rem, 0.94rem + 0.35vw, 1.25rem);
+  --fs-lg: clamp(1.15rem, 1rem + 0.8vw, 1.6rem);
+  --fs-xl: clamp(1.5rem, 1.2rem + 1.5vw, 2.4rem);
+  --fs-xxl: clamp(2rem, 1.4rem + 3vw, 3.75rem);
+
+  /* Bedienflächen */
+  --touch: clamp(2.875rem, 2.7rem + 0.5vw, 3.5rem);
+
+  /* Schatten sind in die Hintergrundfarbe getönt, nie reines Grau */
+  --shadow-1: 0 1px 2px color-mix(in srgb, var(--c-bg), black 70%), 0 6px 18px -6px color-mix(in srgb, var(--c-bg), black 65%);
+  --shadow-2: 0 2px 4px color-mix(in srgb, var(--c-bg), black 70%), 0 22px 48px -12px color-mix(in srgb, var(--c-bg), black 60%);
+
+  --blur: 18px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur: 0.2s;
+}

@@ -4,6 +4,25 @@ body, .panel, .btn, .tile {
   transition: background-color 0.5s ease, color 0.5s ease, border-color 0.5s ease, transform 0.12s ease;
 }
 
+/* Hintergrundleuchten: zwei weiche Farbflecken (Akzent, Fläche), sehr langsame Drift. Nur transform/opacity, eigene Ebene. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -30%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 24% 20%, var(--c-glow-1), transparent 38%),
+    radial-gradient(circle at 78% 82%, var(--c-glow-2), transparent 42%);
+  will-change: transform;
+  animation: glow-drift 48s ease-in-out infinite alternate;
+}
+@keyframes glow-drift {
+  from { transform: translate3d(-3%, -2%, 0) rotate(-6deg) scale(1); }
+  50% { transform: translate3d(3%, 2%, 0) rotate(6deg) scale(1.08); }
+  to { transform: translate3d(-1%, 4%, 0) rotate(14deg) scale(1); }
+}
+
 /* Bildschirmwechsel: Überblendung */
 @keyframes screen-fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .screen-enter { animation: screen-fade 0.35s ease both; }
@@ -30,20 +49,23 @@ body, .panel, .btn, .tile {
 /* Schimmer (z. B. „nackt“-Abzeichen) */
 @keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
 .shimmer {
-  background-image: linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.55) 50%, transparent 70%);
+  background-image: linear-gradient(110deg, transparent 30%, color-mix(in srgb, var(--c-surface) 55%, transparent) 50%, transparent 70%);
   background-size: 200% 100%;
   animation: shimmer 1.2s ease 1;
 }
 
 /* Bewegung reduzieren: keine Bewegung, nur Farbwechsel. Gilt für das Gerät (Media-Query) und die Einstellung „Animationen aus“ (html.no-motion);
-   CSS kann Media-Query und Klasse nicht in einer Liste verbinden, daher stehen beide Blöcke mit identischen Regeln direkt untereinander. */
+   CSS kann Media-Query und Klasse nicht in einer Liste verbinden, daher stehen beide Blöcke mit identischen Regeln direkt untereinander.
+   Das Hintergrundleuchten steht dann still (animation: none, Ausgangslage). */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; }
+  body::before { will-change: auto; }
   .btn, .tile { transition: background-color 0.5s ease, color 0.5s ease !important; }
   .btn:active, .tile:active { transform: none !important; }
   .flip .card-inner { transition: none !important; }
 }
 html.no-motion *, html.no-motion *::before, html.no-motion *::after { animation: none !important; }
+html.no-motion body::before { will-change: auto; }
 html.no-motion :is(.btn, .tile) { transition: background-color 0.5s ease, color 0.5s ease !important; }
 html.no-motion :is(.btn, .tile):active { transform: none !important; }
 html.no-motion .flip .card-inner { transition: none !important; }

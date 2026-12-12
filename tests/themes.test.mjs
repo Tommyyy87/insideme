@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { THEMES, DEFAULT_THEME_ID, contrastRatio, onColor, themeVars } from "../js/core/themes.js";
+import { THEMES, DEFAULT_THEME_ID, contrastRatio, onColor, themeVars, derivedVars, glassOverBg, blend, parseRgba } from "../js/core/themes.js";
 
 test("genau 5 Schemata mit den Hex-Werten der Spec", () => {
   assert.equal(THEMES.length, 5);
@@ -39,7 +39,9 @@ test("onColor erreicht auf bg, surface, accent jedes Schemas Kontrast >= 4.5", (
 
 test("themeVars liefert die CSS-Variablen", () => {
   const v = themeVars(THEMES[0]);
-  assert.deepEqual(Object.keys(v).sort(), ["--c-accent", "--c-bg", "--c-on-accent", "--c-on-bg", "--c-on-surface", "--c-surface"]);
+  assert.deepEqual(Object.keys(v).sort(), [
+    "--c-accent", "--c-bg", "--c-glass", "--c-glass-border", "--c-glow-1", "--c-glow-2", "--c-muted", "--c-on-accent", "--c-on-bg", "--c-on-surface", "--c-surface",
+  ]);
   assert.equal(v["--c-bg"], "#0E1A3A");
   assert.equal(v["--c-on-bg"], "#FFFFFF");
 });
@@ -51,8 +53,43 @@ test("style.css: :root-Fallbacks entsprechen dem Standard-Schema", async () => {
   const root = css.match(/:root\s*\{([^}]*)\}/)[1];
   const erwartet = themeVars(THEMES.find((t) => t.id === DEFAULT_THEME_ID));
   for (const [name, wert] of Object.entries(erwartet)) {
-    const m = root.match(new RegExp(`${name}:\\s*(#[0-9A-Fa-f]{6})`));
+    const m = root.match(new RegExp(`${name}:\\s*(#[0-9A-Fa-f]{6}|rgba\\([^)]*\\))`));
     assert.ok(m, `${name} fehlt in :root`);
     assert.equal(m[1].toUpperCase(), wert.toUpperCase(), name);
   }
+});
+
+test("derivedVars liefert Glas, Rand, zwei Leuchtflecke und gedämpfte Textfarbe", () => {
+  for (const t of THEMES) {
+    const d = derivedVars(t);
+    assert.deepEqual(Object.keys(d).sort(), ["--c-glass", "--c-glass-border", "--c-glow-1", "--c-glow-2", "--c-muted"]);
+    for (const k of ["--c-glass", "--c-glass-border", "--c-glow-1", "--c-glow-2"]) {
+      assert.match(d[k], /^rgba\(\d+, \d+, \d+, [\d.]+\)$/, `${t.id} ${k}`);
+    }
+    assert.match(d["--c-muted"], /^#[0-9A-F]{6}$/, t.id);
+  }
+});
+
+test("Glasfläche deckend über bg: Text (onColor) hat Kontrast >= 4.5 in allen 5 Schemata", () => {
+  for (const t of THEMES) {
+    const glas = glassOverBg(t);
+    const r = contrastRatio(onColor(glas), glas);
+    assert.ok(r >= 4.5, `${t.id} Glas ${glas}: ${r.toFixed(2)}`);
+    // die Textfarbe auf Glas ist dieselbe wie auf dem Hintergrund (Bildschirme nutzen --c-on-bg)
+    assert.equal(onColor(glas), onColor(t.bg), t.id);
+  }
+});
+
+test("gedämpfte Textfarbe hat Kontrast >= 4.5 auf bg und auf Glas", () => {
+  for (const t of THEMES) {
+    const muted = derivedVars(t)["--c-muted"];
+    assert.ok(contrastRatio(muted, t.bg) >= 4.5, `${t.id} auf bg`);
+    assert.ok(contrastRatio(muted, glassOverBg(t)) >= 4.5, `${t.id} auf Glas`);
+  }
+});
+
+test("blend/parseRgba rechnen Alpha-Mischung korrekt", () => {
+  assert.equal(blend("#FFFFFF", 0.5, "#000000"), "#808080");
+  assert.deepEqual(parseRgba("rgba(255, 255, 255, 0.09)"), { hex: "#FFFFFF", a: 0.09 });
+  assert.throws(() => parseRgba("#fff"));
 });

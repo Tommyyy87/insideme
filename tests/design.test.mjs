@@ -1,0 +1,71 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync, statSync } from "node:fs";
+
+const lies = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
+const sonder = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+
+test("tokens.css und components.css enthalten keine Farbliterale (nur Variablen, transparent, currentColor)", () => {
+  for (const f of ["css/tokens.css", "css/components.css"]) {
+    const css = sonder(lies(f));
+    assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b/, `${f}: Hex-Farbe`);
+    assert.doesNotMatch(css, /\b(rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch)\(/, `${f}: Farbfunktion`);
+  }
+});
+
+test("index.html lädt tokens.css vor components.css vor style.css", () => {
+  const html = lies("index.html");
+  const i = (n) => html.indexOf(`css/${n}.css`);
+  assert.ok(i("tokens") > -1 && i("components") > -1 && i("style") > -1);
+  assert.ok(i("tokens") < i("components"));
+  assert.ok(i("components") < i("style"));
+});
+
+test("Schrift und Lizenz liegen im Repo, @font-face mit font-display: swap", () => {
+  const woff = "fonts/plus-jakarta-sans-latin-wght-normal.woff2";
+  assert.ok(existsSync(new URL(`../${woff}`, import.meta.url)));
+  assert.ok(statSync(new URL(`../${woff}`, import.meta.url)).size > 10000);
+  const lizenz = lies("fonts/OFL.txt");
+  assert.match(lizenz, /SIL OPEN FONT LICENSE/i);
+  const tokens = lies("css/tokens.css");
+  assert.match(tokens, /@font-face[^}]*font-display:\s*swap/);
+  assert.ok(tokens.includes(woff.replace("fonts/", "../fonts/")));
+});
+
+test("Tokens: Abstände, Radien, Schriftgrößen (clamp), Schatten, Unschärfe", () => {
+  const t = lies("css/tokens.css");
+  for (let i = 1; i <= 8; i++) assert.match(t, new RegExp(`--space-${i}:`));
+  for (const r of ["s", "m", "l", "xl"]) assert.match(t, new RegExp(`--radius-${r}:`));
+  for (const f of ["xs", "sm", "md", "lg", "xl", "xxl"]) assert.match(t, new RegExp(`--fs-${f}:\\s*clamp\\(`));
+  for (const n of ["--shadow-1:", "--shadow-2:", "--blur:"]) assert.ok(t.includes(n), n);
+});
+
+test("components.css definiert die vorgesehenen Klassen", () => {
+  const c = lies("css/components.css");
+  for (const k of [".glass", ".btn", ".btn--primary", ".btn--ghost", ".btn--danger", ".btn--icon", ".seg", ".switch", ".stepper", ".list-row", ".avatar", ".chip", ".footer-bar", ".sheet", ".hint", ".badge"]) {
+    assert.ok(new RegExp(`(^|[\\s,}])${k.replace(".", "\\.")}[\\s,.{:\\[]`, "m").test(c), k);
+  }
+});
+
+test("Mindestgrößen: Bedienflächen >= 44 px über --touch", () => {
+  const t = lies("css/tokens.css");
+  assert.match(t, /--touch:\s*clamp\(2\.875rem/); // 2.875rem = 46 px
+});
+
+test("Hintergrundleuchten: langsam (>= 30 s), nur transform, bei Bewegung aus statisch", () => {
+  const a = sonder(lies("css/animations.css"));
+  const m = a.match(/body::before\s*\{[^}]*animation:[^;]*?([\d.]+)s/);
+  assert.ok(m, "body::before-Animation fehlt");
+  assert.ok(parseFloat(m[1]) >= 30, `Dauer ${m[1]} s`);
+  const kf = a.match(/@keyframes glow-drift\s*\{([\s\S]*?)\n\}/)[1];
+  assert.doesNotMatch(kf, /(left|top|width|height|margin|filter|background)\s*:/);
+  assert.match(a, /html\.no-motion \*::before[^{]*\{\s*animation:\s*none/);
+  assert.match(a, /prefers-reduced-motion: reduce\)\s*\{\s*\*,\s*\*::before/);
+});
+
+test("Dateien des Design-Systems stehen im Service Worker", () => {
+  const sw = lies("sw.js");
+  for (const f of ["css/tokens.css", "css/components.css", "fonts/OFL.txt", "fonts/plus-jakarta-sans-latin-wght-normal.woff2", "js/ui/icons.js", "js/ui/layout.js"]) {
+    assert.ok(sw.includes(`"${f}"`), f);
+  }
+});
