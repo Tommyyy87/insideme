@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { validateCard, newCard, parseBulk, mergeCardPool, ladeEigene, artenFuerSpiel, hatKartenFuerStufe } from "../js/core/customcards.js";
+import { createPlayer } from "../js/core/players.js";
 import { drawCard, createDeckState } from "../js/core/deck.js";
 
 const ok = (over = {}) => ({ id: "eigen-1", art: "wahrheit", stufe: 2, typ: "solo", text: "Was war dein peinlichster Moment?", timer: null, minSpieler: 2, ...over });
@@ -129,4 +130,39 @@ test("eigene Stufe-4-Karte wird von drawCard gezogen", () => {
   const karten = mergeCardPool([], [newCard({ stufe: 4, text: "{name}, nenn eine Fantasie." })], "eigene");
   const r = drawCard({ karten, art: "wahrheit", stufe: 4, aktiv: spieler[0], spieler, regeln: {}, deckState: createDeckState(), rng: () => 0.1 });
   assert.equal(r.text, "Anna, nenn eine Fantasie.");
+});
+
+import { trenneEigene } from "../js/core/customcards.js";
+
+test("trenneEigene: ungültige Einträge bleiben erhalten (Roh-Objekte unverändert)", () => {
+  const kaputt = { id: "eigen-x", art: "zukunft", stufe: 9, text: "?" };
+  const { gueltig, ungueltig } = trenneEigene([ok({ id: "eigen-1" }), kaputt, 5, ok({ id: "eigen-1" })]);
+  assert.deepEqual(gueltig.map((c) => c.id), ["eigen-1"]);
+  assert.equal(ungueltig.length, 3);
+  assert.ok(ungueltig.includes(kaputt));
+});
+
+test("Speichern nach Umschalten behält ungültige Einträge", () => {
+  const kaputt = { id: "eigen-x", art: "zukunft" };
+  let { gueltig, ungueltig } = trenneEigene([ok({ id: "eigen-1" }), kaputt]);
+  gueltig = gueltig.map((k) => (k.id === "eigen-1" ? { ...k, aktiv: false } : k));
+  const gespeichert = JSON.parse(JSON.stringify([...gueltig, ...ungueltig]));
+  assert.deepEqual(gespeichert.find((k) => k.id === "eigen-x"), kaputt);
+  assert.equal(gespeichert.find((k) => k.id === "eigen-1").aktiv, false);
+});
+
+test("eigene Karten folgen den drawCard-Regeln", () => {
+  const anna = createPlayer({ id: "1", name: "Anna", geschlecht: "w", kleidung: 3 });
+  const ben = createPlayer({ id: "2", name: "Ben", geschlecht: "m", kleidung: 3 });
+  const zieh = (card, spieler, aktiv, stufe = 2) =>
+    drawCard({ karten: [card], art: card.art, stufe, aktiv, spieler, regeln: {}, deckState: createDeckState(), rng: () => 0.1 });
+  const partner = newCard({ typ: "partner", text: "{name} küsst {partner}" });
+  assert.equal(zieh(partner, [anna], anna), null);
+  assert.ok(zieh(partner, [anna, ben], anna));
+  const ausz = newCard({ art: "pflicht", typ: "partner", text: "{partner} zieht etwas aus", auszieh: { wer: "partner", anzahl: 2 } });
+  assert.equal(zieh(ausz, [anna, { ...ben, kleidung: 1 }], anna), null);
+  assert.ok(zieh(ausz, [anna, ben], anna));
+  const nackt = newCard({ nurNackt: true, text: "{name}, nackt-Frage" });
+  assert.equal(zieh(nackt, [anna, ben], anna), null);
+  assert.ok(zieh(nackt, [{ ...anna, kleidung: 0 }, ben], { ...anna, kleidung: 0 }));
 });

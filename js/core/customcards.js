@@ -93,15 +93,22 @@ export function mergeCardPool(mitgeliefert, eigene, modus) {
 /** Gibt es im Pool mindestens eine Karte dieser Stufe? */
 export const hatKartenFuerStufe = (pool, stufe) => pool.some((k) => k.stufe === stufe);
 
-/** Liest gespeicherte eigene Karten defensiv: nur gültige Karten mit eindeutiger ID, aktiv wird ergänzt. */
-export function ladeEigene(roh) {
-  if (!Array.isArray(roh)) return [];
+/**
+ * Trennt gespeicherte Einträge in gültige Karten (aktiv ergänzt, eindeutige ID) und ungültige/unbekannte Rohdaten.
+ * Ungültiges wird nie verworfen, damit beim Speichern nichts verloren geht.
+ */
+export function trenneEigene(roh) {
+  const gueltig = [];
+  const ungueltig = [];
+  if (!Array.isArray(roh)) return { gueltig, ungueltig };
   const gesehen = new Set();
-  const out = [];
   for (const k of roh) {
-    if (validateCard(k).length || gesehen.has(k.id)) continue;
+    if (validateCard(k).length || gesehen.has(k.id)) { ungueltig.push(k); continue; }
     gesehen.add(k.id);
-    out.push({ ...k, aktiv: k.aktiv !== false });
+    gueltig.push({ ...k, aktiv: k.aktiv !== false });
   }
-  return out;
+  return { gueltig, ungueltig };
 }
+
+/** Nur die gültigen gespeicherten Karten (für das Spiel). */
+export const ladeEigene = (roh) => trenneEigene(roh).gueltig;

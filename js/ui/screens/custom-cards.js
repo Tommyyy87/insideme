@@ -4,7 +4,7 @@ import { el, button } from "../dom.js";
 import { store, persistent } from "../store.js";
 import { fillText } from "../../core/deck.js";
 import { stufeName } from "../components/card.js";
-import { validateCard, newCard, parseBulk, ladeEigene, artenFuerSpiel, MAX_TEXT } from "../../core/customcards.js";
+import { validateCard, newCard, parseBulk, trenneEigene, artenFuerSpiel, MAX_TEXT } from "../../core/customcards.js";
 
 const KEY = "eigeneKarten";
 const TITEL_KEY = "eigeneTitel";
@@ -76,7 +76,9 @@ registerScreen("eigene-karten", (root) => {
   const s = el("section", "screen cc-screen");
   root.append(s);
 
-  let karten = ladeEigene(store.get(KEY, []));
+  const getrennt = trenneEigene(store.get(KEY, []));
+  let karten = getrennt.gueltig;
+  let ungueltig = getrennt.ungueltig; // bleibt beim Speichern erhalten
   const rohTitel = store.get(TITEL_KEY, []);
   let titel = (Array.isArray(rohTitel) ? rohTitel : []).filter((t) => t && typeof t.id === "string" && typeof t.titel === "string");
   let spiel = SPIELE[0][0];
@@ -90,7 +92,7 @@ registerScreen("eigene-karten", (root) => {
   function sichern(key, wert) {
     if (!store.set(key, wert)) speicherFehler = true;
   }
-  const sichereKarten = () => sichern(KEY, karten);
+  const sichereKarten = () => sichern(KEY, [...karten, ...ungueltig]);
 
   function kopf(text, zurueck) {
     const top = el("div", "row cc-top");
@@ -118,6 +120,11 @@ registerScreen("eigene-karten", (root) => {
       hinweis = "";
     }
     const panel = el("div", "panel panel--form cc-panel");
+    if (ungueltig.length) {
+      const z = el("div", "row cc-invalid");
+      z.append(el("span", "form-error", `${ungueltig.length} ${ungueltig.length === 1 ? "Karte" : "Karten"} ungültig und ausgeblendet`), button("Anzeigen", ungueltigAnsicht, "btn mini-text"));
+      panel.append(z);
+    }
     panel.append(tabs(liste));
 
     const aktionen = el("div", "row");
@@ -177,17 +184,45 @@ registerScreen("eigene-karten", (root) => {
     }
   }
 
+  // ---------- Ungültige Einträge ----------
+  function ungueltigAnsicht() {
+    if (!ungueltig.length) { liste(); return; }
+    s.replaceChildren();
+    kopf("Ungültige Karten", liste);
+    const panel = el("div", "panel panel--form cc-panel");
+    panel.append(el("p", "muted", "Diese gespeicherten Einträge sind ungültig und werden im Spiel nicht benutzt. Sie bleiben gespeichert, bis du sie löschst."));
+    const ul = el("ul", "cc-list");
+    for (const k of ungueltig) {
+      const li = el("li", "cc-item");
+      const grund = validateCard(k)[0] ?? "Doppelte ID.";
+      const roh = typeof k?.text === "string" && k.text ? k.text : JSON.stringify(k);
+      const text = el("div", "cc-text");
+      text.append(el("span", "cc-main", kurz(roh, 160)), el("span", "muted small", grund));
+      li.append(text, button("Löschen", () => {
+        li.replaceChildren(
+          el("span", "cc-main", "Diesen Eintrag löschen?"),
+          button("Abbrechen", ungueltigAnsicht, "btn mini-text"),
+          button("Ja, löschen", () => { ungueltig = ungueltig.filter((x) => x !== k); sichereKarten(); ungueltigAnsicht(); }, "btn mini-text primary"),
+        );
+        li.classList.add("confirm");
+      }, "btn mini-text"));
+      ul.append(li);
+    }
+    panel.append(ul);
+    s.append(panel);
+  }
+
   // ---------- Editor ----------
-  function editor(vorhanden) {
+  function editor(vorhanden, text = "") {
     const istNeu = !vorhanden;
-    let k = vorhanden ? { ...vorhanden } : newCard({ ...vorlage, art: arten().includes(vorlage.art) ? vorlage.art : arten()[0], text: "" });
+    let k = vorhanden ? { ...vorhanden } : newCard({ ...vorlage, art: arten().includes(vorlage.art) ? vorlage.art : arten()[0], text });
     let versucht = false;
     s.replaceChildren();
     if (vorhanden) spiel = SPIELE.find(([id]) => artenFuerSpiel(id).includes(vorhanden.art))?.[0] ?? spiel;
     kopf(istNeu ? "Neue Karte" : "Karte bearbeiten", liste);
 
     const panel = el("div", "panel panel--form cc-panel");
-    if (istNeu) panel.append(tabs(() => { vorlage = { ...vorlage, art: undefined }; editor(null); }));
+    if (istNeu) panel.append(tabs(() => { vorlage = { ...vorlage, art: undefined }; editor(null, k.text); }));
     else panel.append(el("p", "hint-bar cc-game", SPIELE.find(([id]) => id === spiel)?.[1] ?? ""));
 
     const ta = el("textarea", "input textarea");
