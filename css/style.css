@@ -68,28 +68,80 @@ p { margin: 0; }
 }
 .panel.narrow { max-width: 640px; width: 100%; }
 
-/* Kacheln (Start) */
-/* Kachel = Glas + Layout */
-.tile {
+/* Start: mittige Spalte (max. 720 px), Spielkarten, kleine Kacheln, Hinweiskarten */
+.home-screen .app-title { font-size: var(--fs-xl); letter-spacing: -0.035em; }
+.home-col { width: min(100%, 720px); margin: auto; display: flex; flex-direction: column; gap: var(--space-4); padding-block: var(--space-2); }
+.start-games { display: grid; grid-template-columns: 1fr; gap: var(--space-4); }
+.glass.start-game {
   font: inherit;
-  font-size: var(--fs-lg);
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  min-height: calc(var(--touch) + var(--space-4));
+  color: var(--c-on-bg);
+  text-align: left;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 6.5rem;
   padding: var(--space-4) var(--space-5);
+  cursor: pointer;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c-accent) 28%, transparent), color-mix(in srgb, var(--c-accent) 4%, transparent) 62%), var(--c-glass);
+  box-shadow: var(--shadow-2);
+  transition: transform 0.12s ease, border-color var(--dur) ease;
+}
+.start-game:active { transform: scale(0.985); }
+.start-game:focus-visible, .mini-tile:focus-visible { outline: 3px solid var(--c-on-bg); outline-offset: 3px; }
+.start-game__text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.start-game__title { font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; overflow-wrap: anywhere; }
+.start-game__desc { font-size: var(--fs-md); color: var(--c-muted); line-height: 1.3; }
+.start-game__arrow { color: var(--c-on-bg); opacity: 0.75; transition: transform var(--dur) var(--ease); }
+.start-game:hover .start-game__arrow { transform: translateX(3px); }
+.mini-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.glass.mini-tile {
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--c-on-bg);
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: var(--space-2);
+  min-height: 5.25rem;
+  padding: var(--space-3) var(--space-3);
   text-align: center;
   cursor: pointer;
 }
-.tile.primary { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--c-accent); color: var(--c-on-accent); border-color: transparent; box-shadow: 0 14px 34px -14px var(--c-accent), inset 0 1px 0 color-mix(in srgb, var(--c-on-accent) 22%, transparent); }
-.tile:focus-visible { outline: 3px solid var(--c-on-bg); outline-offset: 3px; }
-.tile:active { transform: scale(0.98); }
-.tiles { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
-.tile.game { min-height: clamp(8rem, 24vh, 11rem); font-size: var(--fs-xl); letter-spacing: -0.03em; }
-.tiles.more .tile { min-height: var(--touch); font-size: var(--fs-md); font-weight: 700; }
-@media (orientation: portrait) { .tiles.games { grid-template-columns: 1fr; } }
+.mini-tile:active { transform: scale(0.97); }
+.mini-tile__label { line-height: 1.2; }
+@media (min-width: 640px) {
+  .start-games { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .glass.start-game {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "disc arrow" "text text";
+    align-items: start;
+    align-content: space-between;
+    row-gap: var(--space-6);
+    min-height: 13rem;
+    padding: var(--space-5);
+  }
+  .start-game > .icon-disc { grid-area: disc; justify-self: start; }
+  .start-game__arrow { grid-area: arrow; align-self: center; }
+  .start-game__text { grid-area: text; }
+}
+
+/* Hinweiskarten (Fortsetzen, Backup, Ladefehler) */
+.info-card { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4) var(--space-5); border-radius: var(--radius-l); text-align: left; }
+.info-card__head { display: flex; align-items: flex-start; gap: var(--space-3); }
+.info-card__text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.info-card__title { font-size: var(--fs-md); font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; margin: 0; }
+.info-card__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.info-card__actions > .btn { flex: 1 1 auto; white-space: nowrap; padding-inline: var(--space-4); }
+.load-error { align-items: flex-start; }
+
+/* Einstieg: Altersbestätigung und PIN als zentrierte Glaskarte */
+.gate-card { width: min(100%, 26rem); display: flex; flex-direction: column; align-items: center; gap: var(--space-4); padding: var(--space-6) var(--space-5); border-radius: var(--radius-xl); box-shadow: var(--shadow-2); text-align: center; }
+.gate-badge { font-size: var(--fs-lg); letter-spacing: -0.02em; margin-bottom: var(--space-1); }
+.gate-text { font-size: var(--fs-md); color: var(--c-muted); max-width: 22rem; }
+.gate-confirm { width: 100%; margin-top: var(--space-2); }
 
 /* Knopf-Varianten (Basis steht in components.css) */
 .btn.big { font-size: var(--fs-lg); min-height: calc(var(--touch) + var(--space-3)); padding-inline: var(--space-6); }

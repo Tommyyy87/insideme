@@ -4,6 +4,7 @@ import { el, button } from "../dom.js";
 import { store } from "../store.js";
 import { istGueltigePin, pinVergessen } from "../../core/pin.js";
 import { bestaetige } from "../bestaetigen.js";
+import { icon } from "../icons.js";
 
 export function pinGesetzt() {
   return istGueltigePin(store.get("pin", null));
@@ -19,8 +20,11 @@ registerScreen("pin", (root) => {
   if (!istGueltigePin(richtig)) return go("home");
   let eingabe = "";
   const s = el("section", "screen center");
-  const panel = el("div", "panel narrow pin-panel");
-  panel.append(el("h1", "", "PIN eingeben"));
+  const panel = el("div", "glass gate-card pin-panel");
+  const siegel = el("span", "icon-disc icon-disc--xl gate-badge");
+  siegel.setAttribute("aria-hidden", "true");
+  siegel.append(icon("lock", { size: 30 }));
+  panel.append(siegel, el("h1", "", "PIN eingeben"));
   const punkte = el("div", "pin-dots");
   punkte.setAttribute("aria-hidden", "true");
   for (let i = 0; i < 4; i++) punkte.append(el("span", "pin-dot"));
@@ -50,8 +54,9 @@ registerScreen("pin", (root) => {
   for (const z of ["1", "2", "3", "4", "5", "6", "7", "8", "9"]) pad.append(button(z, () => taste(z), "btn pin-key"));
   pad.append(el("span"));
   pad.append(button("0", () => taste("0"), "btn pin-key"));
-  const weg = button("⌫", () => { eingabe = eingabe.slice(0, -1); zeichne(); }, "btn pin-key");
+  const weg = button("", () => { eingabe = eingabe.slice(0, -1); zeichne(); }, "btn btn--ghost pin-key");
   weg.setAttribute("aria-label", "Letzte Ziffer löschen");
+  weg.append(icon("back", { size: 28 }));
   pad.append(weg);
 
   const onKey = (ev) => {
@@ -68,7 +73,7 @@ registerScreen("pin", (root) => {
     if (!ja) return;
     pinVergessen(store);
     go("age-gate");
-  }, "btn pin-forgot");
+  }, "btn btn--ghost pin-forgot");
   panel.append(punkte, status, pad, vergessen);
   s.append(panel);
   root.append(s);

@@ -13,10 +13,11 @@ registerScreen("age-gate", (root) => {
   const s = document.createElement("section");
   s.className = "screen center";
   s.innerHTML = `
-    <div class="panel narrow">
+    <div class="glass gate-card">
+      <span class="icon-disc icon-disc--xl gate-badge" aria-hidden="true">18+</span>
       <h1>Nur für Erwachsene</h1>
-      <p>Alle Mitspielenden sind mindestens 18 Jahre alt.</p>
-      <button class="btn primary" type="button">Bestätigen</button>
+      <p class="gate-text">Alle Mitspielenden sind mindestens 18 Jahre alt.</p>
+      <button class="btn btn--primary big gate-confirm" type="button">Bestätigen</button>
     </div>`;
   s.querySelector("button").addEventListener("click", () => {
     store.set(AGE_KEY, 1); // schlägt Speichern fehl, gilt die Bestätigung nur für diese Sitzung
