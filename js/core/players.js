@@ -37,3 +37,19 @@ export function setPair(players, idA, idB = null) {
     return { ...p };
   });
 }
+
+/** Darf `a` mit `b` eine Partner-Aufgabe machen? Gilt für jede Stufe ≥ nurPartnerAbStufe (auch 4). */
+export function canPair(a, b, stufe, regeln) {
+  if (a.id === b.id) return false;
+  if (!a.mag.includes(b.geschlecht) || !b.mag.includes(a.geschlecht)) return false;
+  const ab = regeln?.nurPartnerAbStufe ?? null;
+  if (ab !== null && stufe >= ab) return a.paarMit === b.id;
+  return true;
+}
+
+/** Mögliche Partner für den aktiven Spieler. Neue Liste, Eingaben bleiben unverändert. */
+export function eligiblePartners(aktiv, alle, stufe, regeln, { brauchtKleidung = false } = {}) {
+  return alle.filter(
+    (p) => p.id !== aktiv.id && canPair(aktiv, p, stufe, regeln) && (!brauchtKleidung || p.kleidung > 0),
+  );
+}
