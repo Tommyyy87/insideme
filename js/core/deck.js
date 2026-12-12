@@ -13,8 +13,11 @@ function check(card, { stufe, aktiv, spieler, regeln }) {
   if (card.minSpieler > spieler.length) return null;
   if (card.nurNackt && !(aktiv && aktiv.kleidung === 0)) return null;
   const a = card.auszieh;
+  const hatPlatzhalter = (k) => card.text.includes(`{${k}}`);
+  if (hatPlatzhalter("name") && !aktiv) return null;
+  if (hatPlatzhalter("zufall") && !spieler.some((p) => !aktiv || p.id !== aktiv.id)) return null;
   if (a?.wer === "name" && !(aktiv && aktiv.kleidung >= a.anzahl)) return null;
-  const brauchtPartner = card.typ === "partner" || a?.wer === "partner";
+  const brauchtPartner = card.typ === "partner" || a?.wer === "partner" || hatPlatzhalter("partner");
   if (!brauchtPartner) return { partners: [] };
   if (!aktiv) return null;
   let partners = eligiblePartners(aktiv, spieler, stufe, regeln, { brauchtKleidung: a?.wer === "partner" });
@@ -36,8 +39,8 @@ export function drawCard({ karten, art, stufe, aktiv, spieler, regeln, deckState
   const gewicht = TEMPO[regeln?.tempo] ?? TEMPO.normal;
   const passend = karten.filter((k) => (art === undefined || k.art === art) && k.stufe === stufe);
 
-  const kandidaten = () => {
-    const gesperrt = new Set(deckState.gezogen);
+  const kandidaten = (ignoriereGezogen = false) => {
+    const gesperrt = ignoriereGezogen ? new Set() : new Set(deckState.gezogen);
     const out = [];
     for (const card of passend) {
       if (gesperrt.has(card.id)) continue;
@@ -50,7 +53,7 @@ export function drawCard({ karten, art, stufe, aktiv, spieler, regeln, deckState
   let pool = kandidaten();
   if (pool.length === 0) {
     const ids = new Set(passend.map((k) => k.id));
-    if (deckState.gezogen.some((id) => ids.has(id))) {
+    if (deckState.gezogen.some((id) => ids.has(id)) && kandidaten(true).length > 0) {
       deckState.gezogen = deckState.gezogen.filter((id) => !ids.has(id));
       pool = kandidaten();
     }
@@ -78,7 +81,7 @@ export function drawCard({ karten, art, stufe, aktiv, spieler, regeln, deckState
 
 const nameOf = (v) => (typeof v === "string" ? v : v?.name ?? null);
 
-/** Ersetzt {name}, {partner}, {zufall}; Werte als Name oder Spielerobjekt. Fehlende Werte lassen den Platzhalter stehen. */
+/** Ersetzt {name}, {partner}, {zufall}; Werte als Name oder Spielerobjekt. Reiner Ersetzer: drawCard zieht nur Karten, deren Platzhalter alle gefüllt werden können. */
 export function fillText(text, { name, partner, zufall }) {
   const vals = { name: nameOf(name), partner: nameOf(partner), zufall: nameOf(zufall) };
   return text.replace(/\{(name|partner|zufall)\}/g, (m, k) => vals[k] ?? m);

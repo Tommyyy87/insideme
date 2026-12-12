@@ -143,8 +143,15 @@ test("leerer Pool und fehlende Treffer liefern null", () => {
 
 test("Spieler passt zu niemandem: Gruppen-/Solokarten kommen weiter", () => {
   const wahl = P("x", "m", ["d"]);
-  const r = draw({ stufe: 2, aktiv: wahl, spieler: [wahl, b, c], rng: mulberry32(3) });
-  assert.ok(r && r.partner === null);
+  const karten = [
+    { ...KARTEN[2], id: "pk", stufe: 2 },
+    { ...KARTEN[4], id: "gk", minSpieler: 2 },
+  ];
+  for (let i = 0; i < 30; i++) {
+    const r = draw({ karten, stufe: 2, aktiv: wahl, spieler: [wahl, b], rng: mulberry32(i) });
+    assert.equal(r.card.id, "gk");
+    assert.equal(r.partner, null);
+  }
 });
 
 test("Tempo gewichtet nur Ausziehen-Karten", () => {
@@ -164,16 +171,33 @@ test("Tempo gewichtet nur Ausziehen-Karten", () => {
   assert.ok(Math.abs(schnell / 1000 - 0.8) < 0.06, "schnell: 4 vs 1");
 });
 
-test("zufall ist null ohne andere Person", () => {
-  const k = [{ ...KARTEN[0], minSpieler: 1 }];
-  const r = draw({ karten: k, art: "wahrheit", aktiv: a, spieler: [a] });
-  assert.equal(r.zufall, null);
+test("{zufall} mit nur einer Person wird nie gezogen", () => {
+  const k = [{ ...KARTEN[7], minSpieler: 1, art: "wahrheit", typ: "solo" }];
+  assert.equal(draw({ karten: k, art: "wahrheit", aktiv: a, spieler: [a] }), null);
+  assert.equal(draw({ karten: k, art: "wahrheit", aktiv: null, spieler: [a] }).zufall.id, "a");
 });
 
-test("fillText ersetzt alle Platzhalter", () => {
-  assert.equal(
-    fillText("{name} und {partner} und {zufall} und {name}", { name: "A", partner: { name: "B" }, zufall: { name: "C" } }),
-    "A und B und C und A",
-  );
-  assert.equal(fillText("{partner}", { name: "A", partner: null, zufall: null }), "{partner}");
+test("{name} ohne aktive Person wird nie gezogen", () => {
+  const k = [{ ...KARTEN[7], text: "{name} trinkt.", minSpieler: 1 }];
+  assert.equal(draw({ karten: k, art: "aussage", aktiv: null, spieler: [a, b] }), null);
+});
+
+test("{partner} auf Gruppenkarte folgt der Partner-Eignung", () => {
+  const k = [{ ...KARTEN[4], text: "{name} flüstert {partner} etwas zu.", minSpieler: 2 }];
+  const wahl = P("x", "m", ["w"]);
+  const mann = P("y", "m", ["m", "w", "d"]);
+  assert.equal(draw({ karten: k, stufe: 2, aktiv: wahl, spieler: [wahl, mann] }), null);
+  const r = draw({ karten: k, stufe: 2, aktiv: wahl, spieler: [wahl, mann, b] });
+  assert.equal(r.partner.id, "b");
+  assert.ok(!/\{/.test(r.text));
+  assert.equal(draw({ karten: k, art: "pflicht", stufe: 2, aktiv: null, spieler: [a, b] }), null);
+});
+
+test("Reset greift nur, wenn er helfen kann", () => {
+  const wahl = P("x", "m", ["d"]);
+  const mann = P("y", "m", ["m", "w", "d"]);
+  const ds = { gezogen: ["p1-partner", "p2-ausziehen"] };
+  const karten = [KARTEN[2], KARTEN[3]];
+  assert.equal(draw({ karten, art: "pflicht", stufe: 1, aktiv: wahl, spieler: [wahl, mann], deckState: ds }), null);
+  assert.deepEqual(ds.gezogen, ["p1-partner", "p2-ausziehen"]);
 });
