@@ -17,7 +17,8 @@
 - Mitgelieferte Karten: frech, sinnlich, nicht explizit (öffentliches Repo, GitHub-Pages-Bedingungen).
 - Eigene Karten und Backups werden nie ins Repo geschrieben.
 - Joker und Ablehnen kosten nie Punkte.
-- Manifest-Name „Spieleabend“, Theme-Farben: Hintergrund `#0d0d0f`, Rot `#8b0f2a`, Gold `#c9a24a`.
+- Manifest-Name „Spieleabend“. Farben ausschließlich über CSS-Variablen `--c-bg` (60 %), `--c-surface` (30 %), `--c-accent` (10 %) plus berechnete `--c-on-bg`, `--c-on-surface`, `--c-on-accent`; Schemata und Hex-Werte exakt laut Spec-Tabelle „Farbschemata“, Standard „Mitternacht“. Akzentfarbe nur für klickbare Hauptelemente.
+- Animationen nur per CSS und kleinem Canvas-Konfetti; bei `prefers-reduced-motion: reduce` oder Einstellung `animationen: false` (Klasse `no-motion` auf `<html>`) keine Bewegung außer Farbwechsel.
 - Stufen: 1 = Warm-up, 2 = Flirt, 3 = Heiß. Punkte = Stufe.
 - Geschlecht: `"m" | "w" | "d"`.
 
@@ -33,10 +34,13 @@
 ### Task 1: Grundgerüst, Router, Altersbestätigung
 
 **Files:**
-- Create: `index.html`, `css/style.css`, `js/app.js`, `js/ui/router.js`, `js/ui/screens/age-gate.js`, `js/ui/screens/home.js`, `data/games.json`, `tests/games.test.mjs`, `README.md`, `.nojekyll`
+- Create: `index.html`, `css/style.css`, `css/animations.css`, `js/app.js`, `js/ui/router.js`, `js/ui/theme.js`, `js/core/themes.js`, `js/ui/screens/age-gate.js`, `js/ui/screens/home.js`, `data/games.json`, `tests/games.test.mjs`, `tests/themes.test.mjs`, `README.md`, `.nojekyll`
 
 **Interfaces:**
-- Produces: `registerScreen(name: string, render: (root: HTMLElement, params: object) => void)`, `go(name: string, params?: object)` in `js/ui/router.js`. `data/games.json`: `[{ "id": "wahrheit-oder-pflicht", "titel": "Wahrheit oder Pflicht", "modul": "./js/games/wahrheit-oder-pflicht.js", "karten": "./data/wahrheit-oder-pflicht.json" }, { "id": "ich-hab-noch-nie", … }]`.
+- Produces: `registerScreen(name: string, render: (root: HTMLElement, params: object) => void)`, `go(name: string, params?: object)` in `js/ui/router.js` (Bildschirmwechsel mit Überblend-Animation).
+- Produces (`js/core/themes.js`): `THEMES: { id, name, bg, surface, accent }[]` (5 Schemata laut Spec, Standard-ID `"mitternacht"`); `contrastRatio(hexA, hexB) -> number` (WCAG); `onColor(hex) -> "#111111" | "#FFFFFF"` (die Variante mit höherem Kontrast); `themeVars(theme) -> {[cssVar]: string}`.
+- Produces (`js/ui/theme.js`): `applyTheme(id)` setzt die Variablen auf `<html>`, `setMotion(on: boolean)`.
+- Test `tests/themes.test.mjs`: genau 5 Schemata mit den Hex-Werten der Spec; `onColor("#0E1A3A") === "#FFFFFF"`, `onColor("#C8FD03") === "#111111"`; für jedes Schema hat `onColor` auf bg, surface und accent Kontrast ≥ 4.5. `data/games.json`: `[{ "id": "wahrheit-oder-pflicht", "titel": "Wahrheit oder Pflicht", "modul": "./js/games/wahrheit-oder-pflicht.js", "karten": "./data/wahrheit-oder-pflicht.json" }, { "id": "ich-hab-noch-nie", … }]`.
 
 - [ ] **Step 1: Test** `tests/games.test.mjs`: liest `data/games.json`, erwartet genau die zwei IDs `wahrheit-oder-pflicht`, `ich-hab-noch-nie`, jedes Feld `titel`, `modul`, `karten` beginnt mit `./`.
 - [ ] **Step 2:** `node --test tests/` → FAIL (Datei fehlt).
@@ -182,7 +186,7 @@ Regeln: erledigt → `card.stufe` Punkte (+1 bei Zufall), Pflicht/Wahrheit-Stati
 
 - [ ] **Step 1: Test** `tests/sw.test.mjs`: jede Datei in `DATEIEN` existiert im Repo, und jede `.js`/`.json`/`.css`-Datei unter `js/`, `data/`, `css/` steht in `DATEIEN`.
 - [ ] **Step 2–4:** FAIL → implementieren → PASS.
-- [ ] **Step 5:** Manifest (`name`/`short_name` „Spieleabend“, `display: standalone`, `start_url: "./"`, `scope: "./"`, Farben), Apple-Touch-Icon, neutrale Icons (dunkles Rot, goldene Spielkarte, ohne Text). Einstellungen: optionale 4-stellige PIN (`insideme.pin`, Abfrage beim Start), Altersbestätigung zurücksetzen, Speicher-Hinweis. Commit `feat: Offline-App und Einstellungen`.
+- [ ] **Step 5:** Manifest (`name`/`short_name` „Spieleabend“, `display: standalone`, `start_url: "./"`, `scope: "./"`, Farben), Apple-Touch-Icon, neutrale Icons (dunkles Rot, goldene Spielkarte, ohne Text). Einstellungen: Farbschema-Auswahl als Kacheln (je 60/30/10-Vorschau wie die Farbkarten der Vorlage, Live-Umschalten, gespeichert unter `insideme.theme`), Schalter „Animationen“ (`insideme.animationen`), optionale 4-stellige PIN (`insideme.pin`, Abfrage beim Start), Altersbestätigung zurücksetzen, Speicher-Hinweis. Commit `feat: Offline-App und Einstellungen`.
 
 ### Task 12: Startkarten und Veröffentlichung
 

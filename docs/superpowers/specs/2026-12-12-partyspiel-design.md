@@ -27,7 +27,21 @@ A (gewählt): HTML/CSS/JS-ES-Module ohne Build-Schritt, Karten als JSON. B: Reac
 
 ## Bildschirme
 1 Altersbestätigung (einmal pro Gerät) · 2 Start (Spielkacheln, Eigene Karten, Spielstände, Einstellungen) · 3 Spieler · 4 Runde einrichten · 5 Spielbildschirm (Spieler am Zug, Stufe, Kleidungszähler; große Karte mit Umdreh-Animation; Erledigt/Joker/Strafe; Stopp immer sichtbar) · 6 Zwischenstand · 7 Preisverleihung.
-Dunkles Design (Schwarz, tiefes Rot, Gold), große Schrift/Knöpfe, Wake Lock, Hoch- und Querformat.
+Große Schrift/Knöpfe, Wake Lock, Hoch- und Querformat.
+
+### Farbschemata (60/30/10, umschaltbar)
+60 % Hintergrund, 30 % Inhalt (Karten, Panels, Leisten), 10 % Akzent (nur was geklickt werden soll: Hauptknöpfe, aktive Auswahl). Textfarbe je Fläche automatisch nach Kontrast (dunkel oder hell). Umschaltbar in den Einstellungen mit Live-Vorschau; Auswahl gespeichert.
+
+| Schema | 60 Hintergrund | 30 Inhalt | 10 Akzent |
+| --- | --- | --- | --- |
+| Mitternacht (Standard) | #0E1A3A | #F3EDE2 | #FF1F1F (im Bild unleserlich, geschätzt) |
+| Mandarine | #EE5001 | #FCFFFF | #C8FD03 |
+| Kohle | #21232E | #105BFF | #FE8500 |
+| Galaxie | #F0F0F0 | #573EFF | #FF6AD3 |
+| Aqua | #74FFED | #171F44 | #FE81D1 |
+
+### Animationen
+Karte wird ausgeteilt (gleitet ein) und umgedreht; Spieler-am-Zug-Wechsel mit Übergang; Kleidungszähler „ploppt“ beim Ausziehen, „nackt“-Abzeichen mit kurzem Schimmer; Punkte zählen hoch; Preisverleihung mit Trommelwirbel-Optik (Aufdecken) und Konfetti; Schema-Wechsel mit weicher Farbüberblendung. Nur CSS-Transitions/Keyframes plus kleines Canvas-Konfetti, keine Bibliotheken. Respektiert „Bewegung reduzieren“ des iPads und lässt sich in den Einstellungen abschalten.
 
 ## Spieler
 Felder: Name; Geschlecht (m/w/d); Aufgaben mit (Mehrfachauswahl m/w/d); Kleidungsstücke 0–10; Paar mit (Spieler-ID oder keiner). Mindestens 2 Spieler.
