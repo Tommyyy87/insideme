@@ -36,7 +36,7 @@ const teile = (n) => (n === 1 ? "ein Teil" : `${n} Teile`);
 const punkteText = (n) => (n === 1 ? "1 Punkt" : `${n} Punkte`);
 
 /** Zieht bis zu `anzahl` Teile ab; liefert Stand und tatsächlich entfernte Teile. */
-function ausziehen(draft, id, anzahl) {
+export function ausziehen(draft, id, anzahl) {
   const p = draft.spieler.find((s) => s.id === id);
   if (!p) return 0;
   const entfernt = Math.min(Math.max(anzahl, 0), p.kleidung);
@@ -47,7 +47,7 @@ function ausziehen(draft, id, anzahl) {
   return entfernt;
 }
 
-function kopie(session) {
+export function kopie(session) {
   return {
     ...session,
     spieler: session.spieler.map((p) => ({ ...p })),

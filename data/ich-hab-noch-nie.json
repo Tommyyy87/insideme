@@ -1,0 +1,12 @@
+[
+  {"id":"i1-sms","art":"aussage","stufe":1,"typ":"solo","text":"Ich hab noch nie eine Nachricht an die falsche Person geschickt und mir dabei die Haare gerauft.","timer":null,"minSpieler":2},
+  {"id":"i1-date","art":"aussage","stufe":1,"typ":"solo","text":"Ich hab noch nie ein Date früher beendet, weil ich einen Vorwand gebraucht habe.","timer":null,"minSpieler":2},
+  {"id":"i1-flirt","art":"aussage","stufe":1,"typ":"gruppe","text":"Ich hab noch nie mit jemandem in dieser Runde länger als nötig Blickkontakt gehalten.","timer":null,"minSpieler":3},
+  {"id":"i2-profil","art":"aussage","stufe":2,"typ":"solo","text":"Ich hab noch nie das Profil einer Ex heimlich nach Neuigkeiten durchstöbert.","timer":null,"minSpieler":2},
+  {"id":"i2-kuss","art":"aussage","stufe":2,"typ":"solo","text":"Ich hab noch nie auf einer Party jemanden geküsst, dessen Namen ich nicht kannte.","timer":null,"minSpieler":2},
+  {"id":"i2-gedanke","art":"aussage","stufe":2,"typ":"gruppe","text":"Ich hab noch nie einen Gedanken an jemanden in diesem Raum gehabt, den ich besser für mich behalte.","timer":null,"minSpieler":3},
+  {"id":"i2-kleid","art":"aussage","stufe":2,"typ":"solo","text":"Ich hab noch nie ein Outfit nur deshalb gewählt, weil ich jemand Bestimmtem gefallen wollte.","timer":null,"minSpieler":2},
+  {"id":"i3-nacht","art":"aussage","stufe":3,"typ":"solo","text":"Ich hab noch nie eine Nacht erlebt, über die ich am nächsten Morgen lieber geschwiegen hätte.","timer":null,"minSpieler":2},
+  {"id":"i3-dessous","art":"aussage","stufe":3,"typ":"solo","text":"Ich hab noch nie Dessous oder Unterwäsche gekauft und dabei an eine bestimmte Person gedacht.","timer":null,"minSpieler":2},
+  {"id":"i3-schweigen","art":"aussage","stufe":3,"typ":"gruppe","text":"Ich hab noch nie von jemandem in dieser Runde geträumt – und ich verrate auch nicht, wie der Traum ausging.","timer":null,"minSpieler":3}
+]

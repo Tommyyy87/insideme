@@ -1,6 +1,7 @@
 import { registerScreen, go } from "../router.js";
 import { el, button } from "../dom.js";
 import { createPlayerStrip } from "../components/player-strip.js";
+import { playScreenFor } from "../play-route.js";
 import { totalPoints } from "../../core/scoring.js";
 
 registerScreen("standings", (root, params) => {
@@ -33,7 +34,7 @@ registerScreen("standings", (root, params) => {
   const nav = el("div", "row nav");
   nav.append(
     button("Beenden", () => go("awards", { session }), "btn"),
-    button("Weiter", () => go("play", { game: params.game, mod: params.mod, ctx: params.ctx, state, stufe4: params.stufe4 }), "btn primary big"),
+    button("Weiter", () => go(playScreenFor(params.game), { game: params.game, mod: params.mod, ctx: params.ctx, state, stufe4: params.stufe4 }), "btn primary big"),
   );
   s.append(nav);
   root.append(s);

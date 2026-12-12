@@ -3,6 +3,7 @@ import { store } from "../store.js";
 import { el, button } from "../dom.js";
 import { createPlayer } from "../../core/players.js";
 import { createSession } from "../../core/scoring.js";
+import { playScreenFor } from "../play-route.js";
 
 export const DEFAULT_EINSTELLUNGEN = {
   stufe: 1,
@@ -135,10 +136,10 @@ registerScreen("setup", (root, params = {}) => {
     const session = createSession({ spieler, einstellungen });
     const ctx = {
       karten: geladen.karten,
-      regeln: { stufe: e.stufe, autoSteigen: e.autoSteigen, nurPartnerAbStufe: e.nurPartnerAbStufe, tempo: e.tempo },
+      regeln: { stufe: e.stufe, autoSteigen: e.autoSteigen, nurPartnerAbStufe: e.nurPartnerAbStufe, tempo: e.tempo, ihnnFolge: e.ihnnFolge, erzaehlAn: e.erzaehlAn },
       rng: Math.random,
     };
-    go("play", { game: geladen.game, mod: geladen.mod, ctx, state: geladen.mod.start(session, ctx), stufe4: stufe4Frei });
+    go(playScreenFor(geladen.game), { game: geladen.game, mod: geladen.mod, ctx, state: geladen.mod.start(session, ctx), stufe4: stufe4Frei });
   }
 
   function render() {

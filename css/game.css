@@ -100,3 +100,14 @@ html.no-motion .pchip, html.no-motion .bar-fill { transition: none !important; }
 html.no-motion .btn.timer[data-state="fertig"] { animation: none !important; }
 .card-head .pill { background: color-mix(in srgb, var(--c-on-surface) 12%, transparent); }
 .card-head .pill-bonus { background: transparent; }
+
+/* Ich hab noch nie */
+.ihnn-frage { margin: 0; text-align: center; }
+.ihnn-tiles { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; width: 100%; }
+.btn.ihnn-tile { flex: 1 1 200px; min-height: 76px; font-size: 28px; font-weight: 700; }
+.erzaehl { width: 100%; align-items: center; text-align: center; gap: 18px; }
+.erzaehl-name { margin: 0; font-size: 56px; line-height: 1.1; }
+.erzaehl-text { margin: 0; font-size: 30px; }
+.play-ihnn .pchip { opacity: 1; transform: none; }
+.erzaehl .btn.timer { color: var(--c-on-surface); border-color: var(--c-on-surface); }
+.erzaehl .btn.timer[data-state="fertig"] { background: var(--c-accent); color: var(--c-on-accent); border-color: var(--c-accent); }
