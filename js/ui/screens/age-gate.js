@@ -1,13 +1,11 @@
 import { registerScreen, go } from "../router.js";
 
-export const AGE_KEY = "insideme.ageOk";
+import { store } from "../store.js";
+
+export const AGE_KEY = "ageOk";
 
 export function isAgeOk() {
-  try {
-    return localStorage.getItem(AGE_KEY) === "1";
-  } catch {
-    return false;
-  }
+  return Boolean(store.get(AGE_KEY, false));
 }
 
 registerScreen("age-gate", (root) => {
@@ -20,11 +18,7 @@ registerScreen("age-gate", (root) => {
       <button class="btn primary" type="button">Bestätigen</button>
     </div>`;
   s.querySelector("button").addEventListener("click", () => {
-    try {
-      localStorage.setItem(AGE_KEY, "1");
-    } catch {
-      /* Speichern nicht möglich – Bestätigung gilt nur für diese Sitzung */
-    }
+    store.set(AGE_KEY, 1); // schlägt Speichern fehl, gilt die Bestätigung nur für diese Sitzung
     go("home");
   });
   root.append(s);
