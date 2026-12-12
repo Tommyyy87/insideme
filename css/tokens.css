@@ -37,9 +37,9 @@
   /* Bedienflächen */
   --touch: clamp(2.875rem, 2.7rem + 0.5vw, 3.5rem);
 
-  /* Schatten sind in die Hintergrundfarbe getönt, nie reines Grau */
-  --shadow-1: 0 1px 2px color-mix(in srgb, var(--c-bg), black 70%), 0 6px 18px -6px color-mix(in srgb, var(--c-bg), black 65%);
-  --shadow-2: 0 2px 4px color-mix(in srgb, var(--c-bg), black 70%), 0 22px 48px -12px color-mix(in srgb, var(--c-bg), black 60%);
+  /* Schatten: Farbe/Stärke kommt aus --c-shadow (getönt, auf hellen Schemata schwach) */
+  --shadow-1: 0 1px 2px var(--c-shadow), 0 6px 18px -6px var(--c-shadow);
+  --shadow-2: 0 2px 4px var(--c-shadow), 0 22px 48px -12px var(--c-shadow);
 
   --blur: 18px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);

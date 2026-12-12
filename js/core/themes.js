@@ -68,7 +68,7 @@ export function glassOverBg(theme) {
 }
 
 /**
- * Aus bg/surface/accent abgeleitete Töne: Glasfläche, Glasrand, zwei Farbflecken fürs Hintergrundleuchten und
+ * Aus bg/surface/accent abgeleitete Töne: Glasfläche, Glasrand, Schattenfarbe, zwei Farbflecken fürs Hintergrundleuchten und
  * eine gedämpfte Textfarbe. Auf hellen Schemata (dunkler Text) ist das Glas weiß und kräftiger, auf dunklen ein zarter Weißschleier.
  */
 export function derivedVars(theme) {
@@ -89,7 +89,10 @@ export function derivedVars(theme) {
       break;
     }
   }
+  // Schattenfarbe: dunkel getönter Hintergrund; auf hellen/mittleren Schemata deutlich schwächer, damit Glas keinen schweren Hof bekommt
+  const schattenA = hell ? 0.16 : dunkelerText ? 0.3 : 0.55;
   return {
+    "--c-shadow": rgba(rgb(blend("#000000", 0.7, theme.bg)), schattenA),
     "--c-glass": glass,
     "--c-glass-border": border,
     "--c-glow-1": rgba(rgb(theme.accent), glowA),

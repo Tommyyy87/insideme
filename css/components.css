@@ -2,7 +2,7 @@
    Glas = halbtransparente Fläche + Unschärfe + feiner Rand. Akzent nur für Primäraktion und Auswahl. */
 
 /* ---------- Glas ---------- */
-.glass {
+.glass, .panel, .tile {
   background: var(--c-glass);
   color: var(--c-on-bg);
   border: 1px solid var(--c-glass-border);
@@ -11,6 +11,7 @@
   -webkit-backdrop-filter: blur(var(--blur)) saturate(140%);
   backdrop-filter: blur(var(--blur)) saturate(140%);
 }
+.tile { font: inherit; }
 
 /* ---------- Seitengerüst ---------- */
 .app-screen {
@@ -49,7 +50,10 @@
   padding: var(--space-3) calc(var(--space-4) + env(safe-area-inset-right)) calc(var(--space-3) + env(safe-area-inset-bottom)) calc(var(--space-4) + env(safe-area-inset-left));
   background: var(--c-glass);
   color: var(--c-on-bg);
-  border-top: 1px solid var(--c-glass-border);
+  border: 1px solid var(--c-glass-border);
+  border-bottom: 0;
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+  box-shadow: var(--shadow-2);
   -webkit-backdrop-filter: blur(var(--blur)) saturate(140%);
   backdrop-filter: blur(var(--blur)) saturate(140%);
 }
@@ -302,6 +306,17 @@ button.chip { min-height: var(--touch); cursor: pointer; }
 
 /* ---------- Hinweis, Abzeichen ---------- */
 .hint { color: var(--c-muted); font-size: var(--fs-sm); line-height: 1.4; }
+/* Hinweisfeld: Glas-Kasten mit normaler Textfarbe (.hint-bar = bisheriger Name in den Bildschirmen) */
+.hint--box, .hint-bar {
+  background: var(--c-glass);
+  color: var(--c-on-bg);
+  border: 1px solid var(--c-glass-border);
+  border-radius: var(--radius-m);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.4;
+}
 .badge {
   display: inline-flex;
   align-items: center;

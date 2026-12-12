@@ -40,7 +40,7 @@ test("onColor erreicht auf bg, surface, accent jedes Schemas Kontrast >= 4.5", (
 test("themeVars liefert die CSS-Variablen", () => {
   const v = themeVars(THEMES[0]);
   assert.deepEqual(Object.keys(v).sort(), [
-    "--c-accent", "--c-bg", "--c-glass", "--c-glass-border", "--c-glow-1", "--c-glow-2", "--c-muted", "--c-on-accent", "--c-on-bg", "--c-on-surface", "--c-surface",
+    "--c-accent", "--c-bg", "--c-glass", "--c-glass-border", "--c-glow-1", "--c-glow-2", "--c-muted", "--c-on-accent", "--c-on-bg", "--c-on-surface", "--c-shadow", "--c-surface",
   ]);
   assert.equal(v["--c-bg"], "#0E1A3A");
   assert.equal(v["--c-on-bg"], "#FFFFFF");
@@ -62,8 +62,8 @@ test("style.css: :root-Fallbacks entsprechen dem Standard-Schema", async () => {
 test("derivedVars liefert Glas, Rand, zwei Leuchtflecke und gedämpfte Textfarbe", () => {
   for (const t of THEMES) {
     const d = derivedVars(t);
-    assert.deepEqual(Object.keys(d).sort(), ["--c-glass", "--c-glass-border", "--c-glow-1", "--c-glow-2", "--c-muted"]);
-    for (const k of ["--c-glass", "--c-glass-border", "--c-glow-1", "--c-glow-2"]) {
+    assert.deepEqual(Object.keys(d).sort(), ["--c-glass", "--c-glass-border", "--c-glow-1", "--c-glow-2", "--c-muted", "--c-shadow"]);
+    for (const k of ["--c-glass", "--c-glass-border", "--c-glow-1", "--c-glow-2", "--c-shadow"]) {
       assert.match(d[k], /^rgba\(\d+, \d+, \d+, [\d.]+\)$/, `${t.id} ${k}`);
     }
     assert.match(d["--c-muted"], /^#[0-9A-F]{6}$/, t.id);
@@ -92,4 +92,10 @@ test("blend/parseRgba rechnen Alpha-Mischung korrekt", () => {
   assert.equal(blend("#FFFFFF", 0.5, "#000000"), "#808080");
   assert.deepEqual(parseRgba("rgba(255, 255, 255, 0.09)"), { hex: "#FFFFFF", a: 0.09 });
   assert.throws(() => parseRgba("#fff"));
+});
+
+test("Schatten: auf hellen Schemata schwächer als auf dunklen", () => {
+  const a = (id) => parseRgba(derivedVars(THEMES.find((t) => t.id === id))["--c-shadow"]).a;
+  assert.ok(a("galaxie") < a("mitternacht") && a("aqua") < a("kohle"));
+  assert.ok(a("galaxie") <= 0.2 && a("aqua") <= 0.2);
 });

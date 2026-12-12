@@ -12,6 +12,7 @@
   --c-glow-1: rgba(255, 31, 31, 0.42);
   --c-glow-2: rgba(243, 237, 226, 0.26);
   --c-muted: #BCBFC8;
+  --c-shadow: rgba(4, 8, 17, 0.55);
   --radius: var(--radius-l);
   --shadow-card: var(--shadow-2), inset 0 1px 0 color-mix(in srgb, var(--c-on-surface) 12%, transparent);
   --page-pad: clamp(1rem, 0.6rem + 2vw, 2rem);
@@ -56,16 +57,9 @@ p { margin: 0; }
 .muted { color: var(--c-muted); }
 .small { font-size: var(--fs-sm); }
 
-/* Panels = mattes Glas; innen gilt die Textfarbe des Hintergrunds */
+/* Panels = mattes Glas (Glas-Deklarationen: components.css, Liste „.glass, .panel, .tile“); nur Layout hier.
+   Feste Flächen (Karte, Chips, Avatare, Vorschau) behalten --c-on-surface. */
 .panel {
-  --c-on-surface: var(--c-on-bg);
-  background: var(--c-glass);
-  color: var(--c-on-bg);
-  border: 1px solid var(--c-glass-border);
-  border-radius: var(--radius-l);
-  box-shadow: var(--shadow-1);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(140%);
-  backdrop-filter: blur(var(--blur)) saturate(140%);
   padding: clamp(var(--space-4), 3vw, var(--space-6));
   display: flex;
   flex-direction: column;
@@ -75,6 +69,7 @@ p { margin: 0; }
 .panel.narrow { max-width: 640px; width: 100%; }
 
 /* Kacheln (Start) */
+/* Kachel = Glas + Layout */
 .tile {
   font: inherit;
   font-size: var(--fs-lg);
@@ -86,16 +81,9 @@ p { margin: 0; }
   align-items: center;
   justify-content: center;
   text-align: center;
-  border: 1px solid var(--c-glass-border);
-  border-radius: var(--radius-l);
-  background: var(--c-glass);
-  color: var(--c-on-bg);
-  box-shadow: var(--shadow-1);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(140%);
-  backdrop-filter: blur(var(--blur)) saturate(140%);
   cursor: pointer;
 }
-.tile.primary { background: var(--c-accent); color: var(--c-on-accent); border-color: transparent; box-shadow: 0 14px 34px -14px var(--c-accent), inset 0 1px 0 color-mix(in srgb, var(--c-on-accent) 22%, transparent); }
+.tile.primary { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--c-accent); color: var(--c-on-accent); border-color: transparent; box-shadow: 0 14px 34px -14px var(--c-accent), inset 0 1px 0 color-mix(in srgb, var(--c-on-accent) 22%, transparent); }
 .tile:focus-visible { outline: 3px solid var(--c-on-bg); outline-offset: 3px; }
 .tile:active { transform: scale(0.98); }
 .tiles { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
@@ -140,7 +128,6 @@ select.input { padding-right: var(--space-3); }
 .counter { display: flex; align-items: center; gap: var(--space-4); }
 .counter-value { font-size: var(--fs-xl); font-weight: 800; min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; }
 .errors { margin: 0; padding-left: var(--space-5); font-size: var(--fs-sm); }
-.hint-bar { background: var(--c-surface); color: var(--c-on-surface); border-radius: var(--radius-m); padding: var(--space-3) var(--space-4); font-size: var(--fs-md); font-weight: 700; }
 /* Formular-Panel: Nebenknöpfe sind Glas, aktive Auswahl in Akzent */
 .panel--form .btn:not(.primary) { background: transparent; border: 1.5px solid var(--c-glass-border); }
 .panel--form .btn.chip[aria-pressed="true"] { background: var(--c-accent); color: var(--c-on-accent); border-color: transparent; }

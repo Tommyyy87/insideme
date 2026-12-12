@@ -69,3 +69,19 @@ test("Dateien des Design-Systems stehen im Service Worker", () => {
     assert.ok(sw.includes(`"${f}"`), f);
   }
 });
+
+test("--c-on-surface wird nirgends umgedeutet (feste Flächen behalten ihre Textfarbe)", () => {
+  for (const f of ["css/style.css", "css/components.css", "css/game.css", "css/settings.css"]) {
+    const css = sonder(lies(f)).replace(/:root\s*\{[^}]*\}/, "");
+    assert.doesNotMatch(css, /--c-on-surface\s*:/, f);
+  }
+});
+
+test("Hinweisfeld (.hint-bar) und Panel/Kachel teilen die Glas-Deklarationen aus components.css", () => {
+  const c = lies("css/components.css");
+  assert.match(c, /\.hint--box,\s*\.hint-bar\s*\{/);
+  assert.match(c, /\.glass,\s*\.panel,\s*\.tile\s*\{/);
+  const s = sonder(lies("css/style.css"));
+  assert.doesNotMatch(s, /\.hint-bar\s*\{/);
+  assert.doesNotMatch(s, /\.panel\s*\{[^}]*backdrop-filter/);
+});

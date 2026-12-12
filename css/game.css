@@ -20,9 +20,9 @@
 .goal { display: flex; align-items: center; gap: var(--space-3); min-width: min(100%, 14rem); }
 .goal-label { font-weight: 700; white-space: nowrap; }
 .bar { flex: 1; height: 0.75rem; border-radius: 999px; background: color-mix(in srgb, var(--c-on-bg) 20%, transparent); overflow: hidden; }
-.bar.big { width: 100%; height: 1.25rem; background: color-mix(in srgb, var(--c-on-surface) 15%, transparent); }
+.bar.big { width: 100%; height: 1.25rem; background: color-mix(in srgb, var(--c-on-bg) 18%, transparent); }
 .bar-fill { height: 100%; border-radius: inherit; background: var(--c-on-bg); transition: width 0.8s var(--ease); }
-.bar.big .bar-fill { background: var(--c-on-surface); }
+.bar.big .bar-fill { background: var(--c-on-bg); }
 .big-number { font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.03em; }
 
 /* Spielerleiste: auf dem Handy eine horizontal scrollbare Leiste */
@@ -145,7 +145,7 @@ html.no-motion .btn.timer[data-state="fertig"] { animation: none !important; }
 .award-list-item { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); font-weight: 600; }
 .btn.mini-text { min-height: var(--touch); padding: var(--space-2) var(--space-4); font-size: var(--fs-sm); }
 .award-form { display: flex; flex-direction: column; gap: var(--space-3); }
-.form-error { color: var(--c-on-surface); font-weight: 700; margin: 0; min-height: 1em; }
+.form-error { color: var(--c-on-bg); font-weight: 700; margin: 0; min-height: 1em; }
 .handoff { text-align: center; align-items: center; margin-top: 12vh; }
 .handoff h1 { font-size: var(--fs-xxl); margin: 0; }
 .vote-block h2 { margin: 0 0 var(--space-1); font-size: var(--fs-lg); }
@@ -179,6 +179,8 @@ html.no-motion .btn.timer[data-state="fertig"] { animation: none !important; }
 .cc-inline { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
 .cc-ph { gap: var(--space-3); }
 .cc-preview .cc-pv { background: var(--c-surface); color: var(--c-on-surface); border-radius: var(--radius-l); padding: var(--space-4) var(--space-5); display: flex; flex-direction: column; gap: var(--space-2); }
+/* gedämpfter Text auf fester Fläche: aus der Flächen-Textfarbe, nicht aus dem Hintergrund-Ton */
+.pchip .muted, .card-face .muted, .cc-pv .muted { color: color-mix(in srgb, var(--c-on-surface) 88%, transparent); }
 .cc-pv-text { font-size: var(--fs-lg); font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
 .cc-errors:empty { display: none; }
 .cc-errors { font-weight: 700; }
