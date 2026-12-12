@@ -201,3 +201,10 @@ test("Reset greift nur, wenn er helfen kann", () => {
   assert.equal(draw({ karten, art: "pflicht", stufe: 1, aktiv: wahl, spieler: [wahl, mann], deckState: ds }), null);
   assert.deepEqual(ds.gezogen, ["p1-partner", "p2-ausziehen"]);
 });
+
+test("fillText ersetzt alle Platzhalter", () => {
+  const erwartet = "A und B und C und A";
+  const text = "{name} und {partner} und {zufall} und {name}";
+  assert.equal(fillText(text, { name: "A", partner: "B", zufall: "C" }), erwartet);
+  assert.equal(fillText(text, { name: { name: "A" }, partner: { name: "B" }, zufall: { name: "C" } }), erwartet);
+});
