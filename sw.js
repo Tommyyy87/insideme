@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline nutzbar.
 // Bei jeder Änderung an App-Dateien VERSION erhöhen (hier und in js/version.js), sonst bleibt der alte Cache aktiv.
-const VERSION = "v1"; // bei jedem Release hier UND in js/version.js erhöhen, sonst behalten installierte iPads die alten Dateien
+const VERSION = "v2"; // bei jedem Release hier UND in js/version.js erhöhen, sonst behalten installierte iPads die alten Dateien
 const CACHE = `insideme-${VERSION}`;
 const DATEIEN = [
   "./",

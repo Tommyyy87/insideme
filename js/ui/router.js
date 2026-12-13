@@ -1,4 +1,5 @@
 // Minimaler Bildschirm-Router ohne Neuladen.
+import { schliesseAlleSheets } from "./layout.js";
 const screens = new Map();
 let root = null;
 let current = null;
@@ -50,6 +51,11 @@ export function go(name, params = {}) {
     } catch (err) {
       console.error(err);
     }
+  }
+  try {
+    schliesseAlleSheets(); // offene Sheets nie in den nächsten Bildschirm mitnehmen (#app bliebe sonst inert)
+  } catch (err) {
+    console.error(err);
   }
   current = name;
   root.replaceChildren();

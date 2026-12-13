@@ -128,6 +128,7 @@ registerScreen("play-ihnn", (root, params) => {
     anzeige = res.anzeige;
     getroffen = new Set();
     phase = "karte";
+    sichern(); // gezogene Karte sofort sichern: ein Neuladen zieht keine neue Karte
     renderStage();
   }
 

@@ -133,7 +133,7 @@ registerScreen("eigene-karten", (root) => {
 
   function spielWahl(onPick) {
     const s = seg(SPIELE, spiel, (v) => { spiel = v; onPick(v); }, { label: "Spiel" });
-    s.classList.remove("seg--tight");
+    s.classList.add("seg--spiel"); // volle Spielnamen: einzeilig, gleich hohe Segmente
     return s;
   }
 

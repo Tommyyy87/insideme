@@ -62,7 +62,7 @@ const doc = {
 };
 globalThis.document = doc;
 
-const { screen, segmented, toggle, stepper, collapsible, sheet } = await import("../js/ui/layout.js");
+const { screen, segmented, toggle, stepper, collapsible, sheet, schliesseAlleSheets } = await import("../js/ui/layout.js");
 
 test("screen: Kopfzeile, Inhalt, Leiste; Zurück-Knopf ruft back", () => {
   let n = 0;
@@ -196,4 +196,49 @@ test("sheet: Klick auf den Hintergrund und auf Schließen schließt", () => {
   assert.equal(zu, 2);
   s1.close();
   s2.close();
+});
+
+test("sheet: Fokus kehrt nur zurück, wenn das schließende Sheet das oberste war", () => {
+  const knopf = fakeEl("button");
+  knopf.focus();
+  const a = sheet({ title: "A", content: fakeEl("div") });
+  const b = sheet({ title: "B", content: fakeEl("div") });
+  const bFokus = document.activeElement;
+  assert.notEqual(bFokus, knopf);
+  a.close(); // unteres Sheet: Fokus bleibt im oberen, springt nicht zum Auslöser von A
+  assert.equal(document.activeElement, bFokus);
+  assert.equal(knopf.focused, true); // (nur vom ersten focus() oben)
+  assert.equal(doc.app.inert, true);
+  b.close();
+  assert.equal(doc.app.inert, false);
+});
+
+test("schliesseAlleSheets: schließt alle Sheets, ruft onClose je einmal, #app nicht mehr inert", () => {
+  let zu = 0;
+  sheet({ title: "A", content: fakeEl("div"), onClose: () => zu++ });
+  sheet({ title: "B", content: fakeEl("div"), onClose: () => zu++ });
+  assert.equal(doc.app.inert, true);
+  schliesseAlleSheets();
+  assert.equal(zu, 2);
+  assert.equal(doc.app.inert, false);
+  assert.equal(doc.body.children.length, 0);
+  schliesseAlleSheets(); // leer: kein Fehler
+});
+
+test("Router: go() schließt offene Sheets vor dem Rendern", async () => {
+  globalThis.window = { scrollTo() {} };
+  const { registerScreen, mountRouter, go } = await import("../js/ui/router.js");
+  const root = fakeEl("div");
+  root.replaceChildren = () => {};
+  root.classList = { remove() {}, add() {} };
+  mountRouter(root);
+  let inertBeimRender = null;
+  registerScreen("x", () => { inertBeimRender = doc.app.inert; });
+  let zu = 0;
+  sheet({ title: "A", content: fakeEl("div"), onClose: () => zu++ });
+  assert.equal(doc.app.inert, true);
+  go("x");
+  assert.equal(zu, 1);
+  assert.equal(inertBeimRender, false);
+  assert.equal(doc.app.inert, false);
 });

@@ -178,7 +178,7 @@ export function sheet({ title, content, onClose, autofocus = true, role = "dialo
   dlg.append(kopf, inhalt);
   backdrop.append(dlg);
 
-  const eintrag = { backdrop };
+  const eintrag = { backdrop, close: null };
   let zu = false;
   const close = () => {
     if (zu) return;
@@ -186,11 +186,12 @@ export function sheet({ title, content, onClose, autofocus = true, role = "dialo
     document.removeEventListener("keydown", taste);
     backdrop.remove?.();
     const i = stapel.indexOf(eintrag);
+    const warOben = i === stapel.length - 1;
     if (i >= 0) stapel.splice(i, 1);
     const oben = stapel[stapel.length - 1];
     if (oben) oben.backdrop.inert = false;
     else if (app) app.inert = false;
-    vorher?.focus?.();
+    if (warOben) vorher?.focus?.();
     onClose?.();
   };
   const taste = (e) => {
@@ -208,6 +209,7 @@ export function sheet({ title, content, onClose, autofocus = true, role = "dialo
       else if (!e.shiftKey && aktiv === letztes) { e.preventDefault?.(); erstes.focus(); }
     }
   };
+  eintrag.close = close;
   x.addEventListener("click", close);
   backdrop.addEventListener("click", (e) => {
     if (e.target === backdrop) close();
@@ -224,4 +226,15 @@ export function sheet({ title, content, onClose, autofocus = true, role = "dialo
     dlg.focus?.();
   }
   return { close };
+}
+
+/** Schließt alle offenen Sheets (oberstes zuerst), z. B. beim Bildschirmwechsel, damit #app nie inert bleibt. */
+export function schliesseAlleSheets() {
+  while (stapel.length) {
+    const n = stapel.length;
+    stapel[n - 1].close();
+    if (stapel.length === n) stapel.pop(); // Sicherung gegen Endlosschleife
+  }
+  const app = document.getElementById?.("app");
+  if (app) app.inert = false;
 }

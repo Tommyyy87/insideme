@@ -36,7 +36,7 @@ body {
   touch-action: manipulation;
 }
 
-#app { position: relative; min-height: 100vh; min-height: 100dvh; }
+#app { position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; }
 
 .screen {
   min-height: 100vh;
@@ -167,7 +167,7 @@ p { margin: 0; }
   max-width: 100%;
 }
 .input:focus-visible { outline: 3px solid var(--c-on-bg); outline-offset: 2px; border-color: var(--c-on-bg); }
-.input::placeholder { color: var(--c-muted); opacity: 1; }
+.input::placeholder { color: color-mix(in srgb, var(--c-on-bg) 60%, transparent); opacity: 1; } /* sichtbar heller als eingegebener Text (~3:1 und mehr auf allen Schemata), Platzhalter sind keine Information */
 select.input { padding-right: var(--space-3); }
 .chips { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .counter { display: flex; align-items: center; gap: var(--space-4); }
