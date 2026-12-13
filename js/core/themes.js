@@ -98,6 +98,7 @@ export function derivedVars(theme) {
     "--c-shadow": rgba(rgb(blend("#000000", 0.7, theme.bg)), schattenA),
     "--c-glass": glass,
     "--c-glass-border": border,
+    "--c-sheet": blend("#FFFFFF", 0.16, theme.bg), // deckende Fläche für Sheets und Hinweis-Banner
     "--c-glow-1": rgba(rgb(theme.accent), glowA),
     "--c-glow-2": rgba(rgb(theme.surface), glow2A),
     "--c-muted": muted,

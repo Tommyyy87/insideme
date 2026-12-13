@@ -40,7 +40,8 @@
 .play-head__name { margin: 0; font-size: var(--fs-lg); line-height: 1.15; letter-spacing: -0.025em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .play-head__sub { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-3); color: var(--c-muted); font-size: var(--fs-sm); line-height: 1.3; font-weight: 600; }
 .play-head__sub > span { white-space: nowrap; }
-@media (max-width: 399px) { .play-head__count { display: none; } } /* auf kleinen Handys bricht „Runde n“ sonst in eine zweite Zeile */
+.play-head__count-kurz { display: none; }
+@media (max-width: 399px) { .play-head__count-lang { display: none; } .play-head__count-kurz { display: inline; } .play-head__sub { column-gap: var(--space-2); } .play-head { gap: var(--space-2); } } /* auf kleinen Handys „R. n“ statt „Runde n“, damit die Zeile einzeilig bleibt */
 .play-head__stop { flex: 0 0 auto; padding-inline: var(--space-3); gap: var(--space-1); }
 .play-head__stop-label { font-size: var(--fs-sm); }
 .play-meta { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding: 0 calc(var(--play-pad) + env(safe-area-inset-right)) var(--space-2) calc(var(--play-pad) + env(safe-area-inset-left)); }
@@ -53,7 +54,7 @@
 .flame--aus { opacity: 0.28; }
 
 /* Spielerchips: horizontal scrollbar, aktiver Chip als feste Fläche mit Akzent-Avatar */
-.play-chips { flex: 0 0 auto; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding: var(--space-1) calc(var(--play-pad) + env(safe-area-inset-right)) var(--space-2) calc(var(--play-pad) + env(safe-area-inset-left)); scroll-padding-inline: var(--play-pad); -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--space-3), #000 calc(100% - var(--space-3)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--space-3), #000 calc(100% - var(--space-3)), transparent); }
+.play-chips { flex: 0 0 auto; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding: var(--space-1) calc(var(--play-pad) + env(safe-area-inset-right)) var(--space-2) calc(var(--play-pad) + env(safe-area-inset-left)); scroll-padding-inline: var(--play-pad); -webkit-mask-image: linear-gradient(90deg, transparent, black var(--space-3), black calc(100% - var(--space-3)), transparent); mask-image: linear-gradient(90deg, transparent, black var(--space-3), black calc(100% - var(--space-3)), transparent); }
 .play-chips::-webkit-scrollbar { display: none; }
 .player-strip { display: flex; gap: var(--space-2); width: max-content; margin-inline: auto; }
 .pchip-item { flex: 0 0 auto; width: clamp(9.75rem, 40vw, 12.5rem); scroll-snap-align: start; display: flex; }
@@ -67,17 +68,15 @@
   padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
   border-radius: var(--radius-l);
   border: 1px solid var(--c-glass-border);
-  background: var(--c-glass);
+  background: var(--glass-fill);
   color: var(--c-on-bg);
   text-align: left;
-  -webkit-backdrop-filter: blur(var(--blur));
-  backdrop-filter: blur(var(--blur));
   transition: background-color var(--dur) ease, color var(--dur) ease, box-shadow var(--dur) ease, transform 0.12s ease;
 }
 button.pchip { cursor: pointer; }
 button.pchip:active { transform: scale(0.97); }
 button.pchip:focus-visible { outline: 3px solid var(--c-on-bg); outline-offset: 2px; }
-.pchip.active { background: var(--c-surface); color: var(--c-on-surface); border-color: transparent; box-shadow: 0 0 0 2px var(--c-accent), var(--shadow-1); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.pchip.active { background: var(--c-surface); color: var(--c-on-surface); border-color: transparent; box-shadow: 0 0 0 2px var(--c-accent), var(--shadow-1); }
 .pchip.active .avatar { background: var(--c-accent); color: var(--c-on-accent); }
 .pchip .avatar { flex: 0 0 auto; }
 .pchip__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }

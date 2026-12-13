@@ -291,7 +291,7 @@ registerScreen("spieler", (root, params = {}) => {
 
     if (players.length) {
       const n = selected.size;
-      const status = el("p", "hint players-status", `${n} von ${players.length} dabei${n < 2 ? " – mindestens 2 Spieler wählen" : ""}`);
+      const status = el("p", "hint players-status", `${n} von ${players.length} dabei`);
       status.setAttribute("aria-live", "polite");
       body.append(status);
       const list = el("ul", "list player-list");
@@ -314,6 +314,8 @@ registerScreen("spieler", (root, params = {}) => {
 
     const next = button(`Weiter (${selected.size} Spieler)`, () => go("setup", { ...params, spielerIds: [...selected] }), "btn btn--primary big");
     next.disabled = selected.size < 2;
+    footer.classList.toggle("footer-bar--hint", next.disabled);
+    if (next.disabled) footer.append(el("p", "hint footer-hint", "Mindestens 2 Spieler wählen"));
     footer.append(next);
 
     body.scrollTop = scroll;

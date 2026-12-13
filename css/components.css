@@ -4,6 +4,8 @@
 [hidden] { display: none !important; }
 
 /* ---------- Glas ---------- */
+/* Fläche für Elemente auf einer Glasfläche (Knöpfe, Spielerchips): kein eigener Blur (Leistung auf dem iPad), dafür etwas dichter als --c-glass */
+:root { --glass-fill: linear-gradient(color-mix(in srgb, var(--c-glass) 55%, transparent), color-mix(in srgb, var(--c-glass) 55%, transparent)), var(--c-glass); }
 .glass, .panel, .tile {
   background: var(--c-glass);
   color: var(--c-on-bg);
@@ -61,6 +63,8 @@
 }
 .footer-bar { width: min(100%, 720px); align-self: center; }
 .footer-bar:empty { display: none; }
+.footer-bar--hint { flex-wrap: wrap; row-gap: var(--space-2); }
+.footer-hint { flex: 1 1 100%; margin: 0; text-align: center; }
 .footer-bar > .btn { flex: 1 1 0; min-width: 0; }
 .footer-bar > .btn--primary, .footer-bar > .btn.primary { flex: 2 1 0; }
 .footer-bar > .btn--icon { flex: 0 0 auto; }
@@ -80,12 +84,10 @@
   padding: var(--space-2) var(--space-5);
   border: 1px solid var(--c-glass-border);
   border-radius: var(--radius-m);
-  background: var(--c-glass);
+  background: var(--glass-fill);
   color: var(--c-on-bg);
   cursor: pointer;
   text-align: center;
-  -webkit-backdrop-filter: blur(var(--blur));
-  backdrop-filter: blur(var(--blur));
   transition: background-color var(--dur) ease, color var(--dur) ease, border-color var(--dur) ease, transform 0.12s ease, box-shadow var(--dur) ease;
 }
 .btn:active { transform: scale(0.97); }
@@ -289,7 +291,7 @@ button.chip { min-height: var(--touch); cursor: pointer; }
   width: min(100%, 640px);
   max-height: 90vh;
   max-height: 90dvh;
-  --sheet-bg: color-mix(in srgb, var(--c-bg) 84%, white);
+  --sheet-bg: var(--c-sheet);
   background: var(--sheet-bg);
   color: var(--c-on-bg);
   border: 1px solid var(--c-glass-border);

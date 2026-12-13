@@ -1,4 +1,4 @@
-// Wiederkehrende Layout-Bausteine (Klassen in css/components.css). Noch von keinem Bildschirm genutzt; Tasks 2–5 stellen darauf um.
+// Wiederkehrende Layout-Bausteine aller Bildschirme (Klassen in css/components.css): Seitengerüst, Segment, Schalter, Stepper, Einklappbereich, Sheet.
 import { el } from "./dom.js";
 import { icon } from "./icons.js";
 

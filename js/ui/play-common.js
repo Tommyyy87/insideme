@@ -2,7 +2,6 @@
 import { el, button } from "./dom.js";
 import { icon } from "./icons.js";
 import { sheet, stepper } from "./layout.js";
-import { flammen } from "./components/card.js";
 import { anfangsbuchstabe } from "./components/player-strip.js";
 import { totalPoints, zielNeuErreicht, zielMeldung } from "../core/scoring.js";
 import { store, persistent } from "./store.js";
@@ -46,6 +45,18 @@ export function renderGoalBar(session) {
   return box;
 }
 
+/** Rundenzähler mit Kurzform („R. 3“ / „A. 3“) für Handys unter 400 px (CSS blendet eine der beiden Formen aus). */
+function zaehlerSpan(zaehler) {
+  const kurz = zaehler.replace(/^Runde /, "R. ").replace(/^Aussage /, "A. ");
+  const box = el("span", "play-head__count");
+  box.setAttribute("aria-label", zaehler);
+  const lang = el("span", "play-head__count-lang", zaehler);
+  const k = el("span", "play-head__count-kurz", kurz);
+  k.setAttribute("aria-hidden", "true");
+  box.append(lang, k);
+  return box;
+}
+
 /**
  * Kopfzeile des Spielbildschirms: Avatar (oder Symbol), Titel, Untertitel, Pause-Knopf (Zwischenstand) oben rechts.
  * @param {{name?:string, symbol?:string, titel:string, stufe:number, stufeName:string, zaehler:string, onStopp:()=>void}} opt
@@ -55,7 +66,7 @@ export function kopfzeile({ name, symbol = "cards", titel, stufe, stufeName, zae
   if (name === undefined) lead.append(icon(symbol, { size: 22 }));
   const text = el("div", "play-head__text");
   const sub = el("p", "play-head__sub");
-  sub.append(el("span", "", `Stufe ${stufe} · ${stufeName}`), el("span", "play-head__count", zaehler));
+  sub.append(el("span", "", `Stufe ${stufe} · ${stufeName}`), zaehlerSpan(zaehler));
   text.append(el("h1", "play-head__name", titel), sub);
   const stopp = el("button", "btn play-head__stop");
   stopp.type = "button";

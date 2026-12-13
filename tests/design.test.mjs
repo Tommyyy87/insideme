@@ -1,15 +1,25 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 
 const lies = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
 const sonder = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
-test("tokens.css und components.css enthalten keine Farbliterale (nur Variablen, transparent, currentColor)", () => {
-  for (const f of ["css/tokens.css", "css/components.css"]) {
-    const css = sonder(lies(f));
-    assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b/, `${f}: Hex-Farbe`);
-    assert.doesNotMatch(css, /\b(rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch)\(/, `${f}: Farbfunktion`);
+const FARBNAMEN = "white|black|red|green|blue|yellow|orange|purple|pink|gray|grey|silver|maroon|navy|teal|aqua|lime|olive|fuchsia|cyan|magenta|brown|gold|coral|crimson|indigo|ivory|khaki|lavender|salmon|tan|violet|beige";
+
+test("alle CSS-Dateien: keine Farbliterale (Hex, Farbfunktionen, Farbnamen); erlaubt: transparent, currentColor, mask(-image) und --c-*-Fallbacks in style.css :root", () => {
+  const dateien = readdirSync(new URL("../css/", import.meta.url)).filter((f) => f.endsWith(".css"));
+  assert.ok(dateien.length >= 6);
+  for (const d of dateien) {
+    let css = sonder(lies(`css/${d}`));
+    css = css.replace(/(-webkit-)?mask(-image)?\s*:[^;}]*;?/g, ""); // Verlaufsmasken brauchen eine Volltonfarbe
+    css = css.replace(/url\([^)]*\)/g, "url()").replace(/"[^"]*"/g, '""'); // Pfade und Texte sind keine Farben
+    if (d === "style.css") css = css.replace(/:root\s*\{[^}]*\}/, ""); // Standardschema als Rückfall bis themes.js greift (Test in themes.test.mjs)
+    assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b/, `${d}: Hex-Farbe`);
+    assert.doesNotMatch(css, /\b(rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch)\(/, `${d}: Farbfunktion`);
+    // Farbnamen nur als Wert (nach : , oder Leerzeichen innerhalb einer Deklaration), nicht in white-space o. ä.
+    const namen = [...css.matchAll(new RegExp(`(?<![\\w-])(${FARBNAMEN})(?![\\w-])`, "g"))].map((m) => m[1]);
+    assert.deepEqual(namen, [], `${d}: Farbname`);
   }
 });
 
