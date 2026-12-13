@@ -1,32 +1,27 @@
-// Einfache In-App-Bestätigung (statt window.confirm). Löst mit true nur bei der bestätigenden Antwort.
+// In-App-Rückfrage (statt window.confirm) als Sheet: Fokus im Dialog, Hintergrund inert, Escape/X/Hintergrund = Abbrechen.
 import { el, button } from "./dom.js";
+import { sheet } from "./layout.js";
 
 /**
  * @param {{titel: string, text?: string, ja: string, nein?: string}} opt
- * @returns {Promise<boolean>}
+ * @returns {Promise<boolean>} true nur bei der bestätigenden Antwort
  */
 export function bestaetige({ titel, text = "", ja, nein = "Abbrechen" }) {
   return new Promise((resolve) => {
-    const overlay = el("div", "dialog-overlay");
-    const box = el("div", "panel dialog");
-    box.setAttribute("role", "alertdialog");
-    box.setAttribute("aria-modal", "true");
-    box.append(el("h2", "", titel));
-    if (text) box.append(el("p", "", text));
-    // Escape gilt nur für diese oberste Ebene (ein darunterliegendes Sheet bleibt offen)
-    const taste = (ev) => {
-      if (ev.key !== "Escape") return;
-      ev.stopPropagation();
-      zu(false);
+    let fertig = false;
+    let h = null;
+    const zu = (wert) => {
+      if (fertig) return;
+      fertig = true;
+      resolve(wert);
+      h?.close();
     };
-    const zu = (wert) => { document.removeEventListener("keydown", taste, true); overlay.remove(); resolve(wert); };
-    document.addEventListener("keydown", taste, true);
-    const abbrechen = button(nein, () => zu(false), "btn primary big");
-    const row = el("div", "row");
-    row.append(abbrechen, button(ja, () => zu(true), "btn"));
-    box.append(row);
-    overlay.append(box);
-    document.body.append(overlay);
-    abbrechen.focus();
+    const inhalt = el("div", "dialog-sheet");
+    if (text) inhalt.append(el("p", "dialog-sheet__text", text));
+    const reihe = el("div", "form-sheet__actions");
+    // Der sichere Weg (Abbrechen) ist die hervorgehobene Antwort und hat den Fokus.
+    reihe.append(button(nein, () => zu(false), "btn btn--primary"), button(ja, () => zu(true), "btn btn--danger"));
+    inhalt.append(reihe);
+    h = sheet({ title: titel, content: inhalt, role: "alertdialog", onClose: () => zu(false) });
   });
 }

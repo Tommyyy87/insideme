@@ -1,26 +1,48 @@
 // Preisverleihung: geheime Abstimmung reihum, Titel einzeln aufdecken, Übersicht.
 import { registerScreen, go } from "../router.js";
 import { el, button } from "../dom.js";
+import { icon } from "../icons.js";
+import { screen } from "../layout.js";
 import { store } from "../store.js";
+import { bestaetige } from "../bestaetigen.js";
+import { oeffneTitelSheet } from "../titel-form.js";
+import { anfangsbuchstabe } from "../components/player-strip.js";
 import { clearAutosave } from "../../core/saves.js";
 import { computeAwards, abstimmungMoeglich, ladeEigeneTitel, schreibeEigeneTitel } from "../../core/awards.js";
 import { startConfetti } from "../components/confetti.js";
 import { bewegungErlaubt } from "../theme.js";
 
 const DRUMROLL_MS = 2200;
-const MAX_LEN = 40;
 
 const nameVon = (session, id) => session.spieler.find((p) => p.id === id)?.name ?? id;
 const gewinnerText = (session, ids) => ids.map((id) => nameVon(session, id)).join(" & ");
 
+function infoKarte(symbol, titel, text) {
+  const k = el("div", "glass info-card awards-note");
+  const kopf = el("div", "info-card__head");
+  const disc = el("span", "icon-disc icon-disc--quiet");
+  disc.append(icon(symbol, { size: 24 }));
+  const t = el("div", "info-card__text");
+  t.append(el("p", "info-card__title", titel));
+  if (text) t.append(el("p", "hint", text));
+  kopf.append(disc, t);
+  k.append(kopf);
+  return k;
+}
+
 registerScreen("awards", (root, params) => {
   const session = params?.session;
+  const ui = screen({ title: "Preisverleihung" });
+  ui.root.classList.add("awards-screen");
+  ui.body.classList.add("app-body--col");
+  root.append(ui.root);
+  const titelZeile = ui.root.querySelector(".app-title");
+  const zeigeUnten = (...kinder) => ui.footer.replaceChildren(...kinder);
+
   if (!session?.spieler?.length) {
-    const p = el("div", "panel narrow");
-    p.append(el("h1", "", "Keine Spieldaten"), el("p", "", "Für die Preisverleihung fehlt ein Spielstand."), button("Zur Startseite", () => go("home"), "btn primary"));
-    const s = el("section", "screen center");
-    s.append(p);
-    root.append(s);
+    titelZeile.textContent = "Keine Spieldaten";
+    ui.body.append(infoKarte("trophy", "Keine Spieldaten", "Für die Preisverleihung fehlt ein Spielstand."));
+    zeigeUnten(button("Zur Startseite", () => go("home"), "btn btn--primary"));
     return;
   }
   let titel = [];
@@ -35,8 +57,6 @@ registerScreen("awards", (root, params) => {
   let stopConfetti = () => {};
   let weg = false;
 
-  const screen = el("section", "screen awards-screen");
-  root.append(screen);
   const warte = (fn, ms) => {
     const t = setTimeout(() => {
       timers.delete(t);
@@ -44,13 +64,17 @@ registerScreen("awards", (root, params) => {
     }, ms);
     timers.add(t);
   };
-  const zeige = (...kinder) => {
+  /** Ersetzt Kopfzeilen-Titel, Inhalt und feste Leiste. modus: "buehne" zentriert den Inhalt. */
+  const zeige = ({ titel: kopf, body = [], footer = [], modus = "" }) => {
     stopConfetti();
     stopConfetti = () => {};
     for (const t of timers) clearTimeout(t);
     timers.clear();
-    screen.replaceChildren(...kinder);
-    window.scrollTo(0, 0);
+    titelZeile.textContent = kopf;
+    ui.body.className = `app-body app-body--col${modus ? ` app-body--${modus}` : ""}`;
+    ui.body.replaceChildren(...body);
+    zeigeUnten(...footer);
+    ui.body.scrollTop = 0;
   };
   const alleTitel = () => [...titel, ...eigene];
   const abstimmTitel = () => (darfAbstimmen ? alleTitel().filter((t) => t.regel === "abstimmung") : []);
@@ -58,120 +82,108 @@ registerScreen("awards", (root, params) => {
   // ---------- 1. Einführung + eigene Titel ----------
   function intro() {
     const abst = abstimmTitel();
-    const kopf = el("h1", "title", "Preisverleihung");
-    const panel = el("div", "panel panel--form narrow awards-panel");
+    const hero = el("div", "glass award-hero");
+    const disc = el("span", "icon-disc icon-disc--quiet icon-disc--xl");
+    disc.append(icon("trophy", { size: 36 }));
+    hero.append(disc);
     if (!darfAbstimmen) {
-      panel.append(el("p", "", "Gleich werden die Titel des Abends vergeben."), el("p", "muted award-note", "Abstimmung ab 3 Personen"));
-      const nav = el("div", "row nav");
-      nav.append(button("Titel aufdecken", () => aufdecken(), "btn primary big"));
-      zeige(kopf, panel, nav);
+      hero.append(el("p", "award-hero__text", "Gleich werden die Titel des Abends vergeben."), el("p", "hint award-note", "Abstimmung ab 3 Personen"));
+      zeige({ titel: "Preisverleihung", body: [hero], footer: [button("Titel aufdecken", () => aufdecken(), "btn btn--primary")] });
       return;
     }
-    panel.append(el("p", "", "Gleich werden die Titel des Abends vergeben. Über einige stimmt ihr geheim ab – jeder für jemand anderen als sich selbst."));
-    const liste = el("ul", "award-list");
+    hero.append(el("p", "award-hero__text", "Gleich werden die Titel des Abends vergeben. Über einige stimmt ihr geheim ab – jeder für jemand anderen als sich selbst."));
+
+    const kopf = el("h2", "section-title", "Titel zur Abstimmung");
+    const liste = el("ul", "list glass-list award-list");
     for (const t of abst) {
       const li = el("li", "award-list-item");
-      li.append(el("span", "", t.titel));
+      const text = el("span", "list-row__main");
+      text.append(el("span", "award-list-item__title", t.titel));
+      if (t.beschreibung) text.append(el("span", "hint", t.beschreibung));
+      li.append(text);
       if (t.id.startsWith("eigen-")) {
-        const x = button("Entfernen", () => {
-          li.replaceChildren(
-            el("span", "", `„${t.titel}“ entfernen?`),
-            button("Abbrechen", () => intro(), "btn mini-text"),
-            button("Ja, entfernen", () => {
-              eigene = eigene.filter((e) => e.id !== t.id);
-              speichereTitel();
-              intro();
-            }, "btn mini-text primary"),
-          );
-        }, "btn mini-text");
+        const x = el("button", "btn btn--ghost btn--icon");
+        x.type = "button";
         x.setAttribute("aria-label", `Titel „${t.titel}“ entfernen`);
+        x.append(icon("trash", { size: 20 }));
+        x.addEventListener("click", async () => {
+          if (!(await bestaetige({ titel: `„${t.titel}“ entfernen?`, text: "Der eigene Titel wird aus der Liste gelöscht.", ja: "Ja, entfernen" }))) return;
+          eigene = eigene.filter((e) => e.id !== t.id);
+          speichereTitel();
+          intro();
+        });
         li.append(x);
       }
       liste.append(li);
     }
-    panel.append(liste);
+    const neu = el("button", "btn btn--dashed add-title");
+    neu.type = "button";
+    neu.append(icon("plus", { size: 20 }), el("span", "", "Eigener Titel"));
+    neu.addEventListener("click", () => oeffneTitelSheet({
+      onSpeichern: (t) => {
+        eigene = [...eigene, t];
+        speichereTitel();
+        intro();
+      },
+    }));
 
-    const form = el("form", "award-form");
-    form.setAttribute("novalidate", "");
-    const f1 = el("label", "field");
-    f1.append(el("span", "label", "Eigener Titel"));
-    const inTitel = el("input", "input");
-    inTitel.type = "text";
-    inTitel.maxLength = MAX_LEN;
-    inTitel.placeholder = "z. B. Beste Tanzeinlage";
-    f1.append(inTitel);
-    const f2 = el("label", "field");
-    f2.append(el("span", "label", "Beschreibung (optional)"));
-    const inBeschr = el("input", "input");
-    inBeschr.type = "text";
-    inBeschr.maxLength = 80;
-    f2.append(inBeschr);
-    const fehler = el("p", "form-error");
-    fehler.setAttribute("role", "alert");
-    const add = button("Titel hinzufügen", () => form.requestSubmit(), "btn");
-    form.append(f1, f2, fehler, add);
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const name = inTitel.value.trim();
-      if (!name) {
-        fehler.textContent = "Bitte einen Titel eingeben.";
-        return;
-      }
-      eigene = [...eigene, { id: `eigen-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, titel: name, beschreibung: inBeschr.value.trim(), regel: "abstimmung" }];
-      speichereTitel();
-      intro();
+    zeige({
+      titel: "Preisverleihung",
+      body: [hero, kopf, liste, neu],
+      footer: [button("Ohne Abstimmung", () => aufdecken(), "btn"), button("Abstimmung starten", () => weiterstimmen(0), "btn btn--primary")],
     });
-    panel.append(form);
-
-    const nav = el("div", "row nav");
-    nav.append(
-      button("Ohne Abstimmung", () => aufdecken(), "btn"),
-      button("Abstimmung starten", () => weiterstimmen(0), "btn primary big"),
-    );
-    zeige(kopf, panel, nav);
   }
 
   // ---------- 2./3. Geheime Abstimmung ----------
   function weiterstimmen(i) {
     if (i >= session.spieler.length) return aufdecken();
     const person = session.spieler[i];
-    const panel = el("div", "panel narrow handoff");
-    panel.append(el("h1", "", `Gib das iPad an ${person.name}`), el("p", "muted", "Nur anschauen, wer dran ist – die Wahl bleibt geheim."));
-    zeige(panel, button(`Ich bin ${person.name}`, () => waehlen(i), "btn primary big"));
+    const box = el("div", "handoff");
+    box.append(el("span", "avatar handoff__avatar", anfangsbuchstabe(person.name)));
+    const h = el("h2", "handoff__text");
+    h.append(el("span", "handoff__lead", "Gib das iPad an "), el("span", "handoff__name", person.name));
+    box.append(h, el("p", "hint handoff__hint", "Nur anschauen, wer dran ist – die Wahl bleibt geheim."));
+    zeige({
+      titel: `Stimme ${i + 1} von ${session.spieler.length}`,
+      body: [box],
+      footer: [button(`Ich bin ${person.name}`, () => waehlen(i), "btn btn--primary")],
+      modus: "buehne",
+    });
   }
 
   function waehlen(i) {
     const person = session.spieler[i];
     const titelListe = abstimmTitel();
     const wahl = {};
-    const kopf = el("h1", "title", `${person.name}, deine Stimmen`);
-    const panel = el("div", "panel panel--form vote-panel");
     const fertig = button(i + 1 < session.spieler.length ? "Weiter" : "Fertig", () => {
       for (const t of titelListe) (stimmen[t.id] ??= []).push({ von: person.id, fuer: wahl[t.id] });
       weiterstimmen(i + 1);
-    }, "btn primary big");
+    }, "btn btn--primary");
     fertig.disabled = titelListe.length > 0;
-    for (const t of titelListe) {
-      const block = el("div", "vote-block");
-      block.append(el("h2", "", t.titel));
-      if (t.beschreibung) block.append(el("p", "muted", t.beschreibung));
-      const chips = el("div", "chips");
+    const bloecke = titelListe.map((t) => {
+      const block = el("section", "glass vote-block");
+      block.append(el("h2", "vote-block__title", t.titel));
+      if (t.beschreibung) block.append(el("p", "hint", t.beschreibung));
+      const raster = el("div", "vote-grid");
+      raster.setAttribute("role", "group");
+      raster.setAttribute("aria-label", t.titel);
       for (const p of session.spieler) {
         if (p.id === person.id) continue;
-        const b = button(p.name, () => {
-          wahl[t.id] = p.id;
-          for (const c of chips.children) c.setAttribute("aria-pressed", String(c === b));
-          fertig.disabled = !titelListe.every((x) => wahl[x.id]);
-        }, "btn chip");
+        const b = el("button", "vote-pick");
+        b.type = "button";
         b.setAttribute("aria-pressed", "false");
-        chips.append(b);
+        b.append(el("span", "avatar", anfangsbuchstabe(p.name)), el("span", "vote-pick__name", p.name));
+        b.addEventListener("click", () => {
+          wahl[t.id] = p.id;
+          for (const c of raster.children) c.setAttribute("aria-pressed", String(c === b));
+          fertig.disabled = !titelListe.every((x) => wahl[x.id]);
+        });
+        raster.append(b);
       }
-      block.append(chips);
-      panel.append(block);
-    }
-    const nav = el("div", "row nav");
-    nav.append(fertig);
-    zeige(kopf, panel, nav);
+      block.append(raster);
+      return block;
+    });
+    zeige({ titel: `${person.name}, deine Stimmen`, body: bloecke, footer: [fertig] });
   }
 
   // ---------- 4. Aufdecken ----------
@@ -184,32 +196,39 @@ registerScreen("awards", (root, params) => {
   function titelAufdecken(k) {
     const r = ergebnisse[k];
     const t = alleTitel().find((x) => x.id === r.titelId);
-    const bühne = el("div", "panel stage");
-    bühne.append(el("p", "stage-count muted", `Titel ${k + 1} von ${ergebnisse.length}`), el("h1", "stage-title", r.titel));
-    if (t?.beschreibung) bühne.append(el("p", "stage-desc", t.beschreibung));
+    const buehne = el("div", "glass stage");
+    const pips = el("div", "stage-pips");
+    pips.setAttribute("role", "img");
+    pips.setAttribute("aria-label", `Titel ${k + 1} von ${ergebnisse.length}`);
+    ergebnisse.forEach((_, n) => pips.append(el("span", `stage-pip${n < k ? " done" : n === k ? " now" : ""}`)));
+    const pokal = el("span", "icon-disc icon-disc--xl stage-trophy");
+    pokal.append(icon("trophy", { size: 40 }));
+    buehne.append(pips, pokal, el("h2", "stage-title", r.titel));
+    if (t?.beschreibung) buehne.append(el("p", "stage-desc", t.beschreibung));
     const slot = el("div", "stage-slot");
     slot.setAttribute("aria-live", "polite");
-    bühne.append(slot);
+    buehne.append(slot);
 
     const letzter = k + 1 >= ergebnisse.length;
-    const weiter = button(letzter ? "Zur Übersicht" : "Nächster Titel", () => (letzter ? uebersicht() : titelAufdecken(k + 1)), "btn primary big");
+    const weiter = button(letzter ? "Zur Übersicht" : "Nächster Titel", () => (letzter ? uebersicht() : titelAufdecken(k + 1)), "btn btn--primary");
     weiter.hidden = true;
-    const nav = el("div", "row nav");
     const skip = button("Alle überspringen", () => uebersicht(), "btn");
-    nav.append(skip, weiter);
 
     const enthuelle = () => {
       slot.replaceChildren();
+      buehne.classList.remove("is-waiting");
+      buehne.classList.add("is-revealed");
       const sieger = el("div", "winner reveal-pop");
       sieger.append(el("p", "winner-name", gewinnerText(session, r.gewinner)));
-      if (r.gewinner.length > 1) sieger.append(el("p", "winner-shared muted", "geteilt"));
+      if (r.gewinner.length > 1) sieger.append(el("p", "winner-shared", "geteilt"));
       slot.append(sieger);
       weiter.hidden = false;
       weiter.focus({ preventScroll: true });
       stopConfetti = startConfetti();
     };
-    zeige(bühne, nav);
+    zeige({ titel: `Titel ${k + 1} von ${ergebnisse.length}`, body: [buehne], footer: [skip, weiter], modus: "buehne" });
     if (!bewegungErlaubt()) return enthuelle();
+    buehne.classList.add("is-waiting");
     const wirbel = el("p", "drumroll", "Und der Titel geht an");
     wirbel.append(el("span", "dots", "…"));
     slot.append(wirbel);
@@ -218,23 +237,32 @@ registerScreen("awards", (root, params) => {
 
   // ---------- 5. Übersicht ----------
   function uebersicht() {
-    const kopf = el("h1", "title", "Die Titel des Abends");
-    const liste = el("div", "overview");
+    const kinder = [];
     if (ergebnisse.length === 0) {
-      liste.append(el("p", "panel narrow center-text", "Diesmal wurde kein Titel vergeben – spielt einfach noch eine Runde!"));
+      kinder.push(infoKarte("trophy", "Kein Titel vergeben", "Diesmal wurde kein Titel vergeben – spielt einfach noch eine Runde!"));
+    } else {
+      const liste = el("ul", "list overview");
+      for (const r of ergebnisse) {
+        const li = el("li", "list-row award-card");
+        const disc = el("span", "icon-disc icon-disc--quiet");
+        disc.append(icon("trophy", { size: 22 }));
+        const text = el("span", "list-row__main");
+        text.append(el("span", "award-card-title", r.titel), el("span", "award-card-winner", gewinnerText(session, r.gewinner)));
+        li.append(disc, text);
+        liste.append(li);
+      }
+      kinder.push(liste);
     }
-    for (const r of ergebnisse) {
-      const karte = el("div", "panel award-card");
-      karte.append(el("span", "award-card-title", r.titel), el("span", "award-card-winner", gewinnerText(session, r.gewinner)));
-      liste.append(karte);
-    }
-    const nav = el("div", "row nav");
-    nav.append(button("Zur Startseite", () => { clearAutosave(store); go("home"); }, "btn primary big")); // Spiel ist zu Ende: kein „Fortsetzen“ mehr
-    zeige(kopf, liste, nav);
+    zeige({
+      titel: "Die Titel des Abends",
+      body: kinder,
+      // Spiel ist zu Ende: kein „Fortsetzen“ mehr
+      footer: [button("Zur Startseite", () => { clearAutosave(store); go("home"); }, "btn btn--primary")],
+    });
   }
 
   // Titel laden, dann starten.
-  screen.append(el("p", "muted center-text", "Einen Moment …"));
+  zeige({ titel: "Preisverleihung", body: [el("p", "hint center-text", "Einen Moment …")] });
   fetch("./data/awards.json")
     .then((res) => {
       if (!res.ok) throw new Error("Titel konnten nicht geladen werden");
@@ -247,9 +275,11 @@ registerScreen("awards", (root, params) => {
     })
     .catch((err) => {
       if (weg) return;
-      const p = el("div", "panel narrow");
-      p.append(el("p", "", String(err?.message ?? err)), button("Zur Startseite", () => go("home"), "btn primary"));
-      zeige(p);
+      zeige({
+        titel: "Preisverleihung",
+        body: [infoKarte("trophy", "Laden fehlgeschlagen", String(err?.message ?? err))],
+        footer: [button("Zur Startseite", () => go("home"), "btn btn--primary")],
+      });
     });
 
   return () => {

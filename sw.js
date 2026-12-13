@@ -65,6 +65,7 @@ const DATEIEN = [
   "js/ui/store.js",
   "js/ui/sw-register.js",
   "js/ui/theme.js",
+  "js/ui/titel-form.js",
   "js/version.js"
 ];
 

@@ -225,7 +225,8 @@ registerScreen("spieler", (root, params = {}) => {
       weg.type = "button";
       weg.setAttribute("aria-label", `${g.name} löschen`);
       weg.append(icon("close", { size: 16 }));
-      weg.addEventListener("click", () => {
+      weg.addEventListener("click", async () => {
+        if (!(await bestaetige({ titel: `Gruppe „${g.name}“ löschen?`, text: "Die Spieler bleiben erhalten, nur die gespeicherte Gruppe wird entfernt.", ja: "Ja, löschen" }))) return;
         groups = groups.filter((x) => x !== g);
         saveGroups();
         render();

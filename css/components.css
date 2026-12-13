@@ -1,6 +1,8 @@
 /* Komponenten des Design-Systems. Nur Variablen, keine Farbliterale.
    Glas = halbtransparente Fläche + Unschärfe + feiner Rand. Akzent nur für Primäraktion und Auswahl. */
 
+[hidden] { display: none !important; }
+
 /* ---------- Glas ---------- */
 .glass, .panel, .tile {
   background: var(--c-glass);
@@ -287,7 +289,8 @@ button.chip { min-height: var(--touch); cursor: pointer; }
   width: min(100%, 640px);
   max-height: 90vh;
   max-height: 90dvh;
-  background: color-mix(in srgb, var(--c-bg) 84%, white);
+  --sheet-bg: color-mix(in srgb, var(--c-bg) 84%, white);
+  background: var(--sheet-bg);
   color: var(--c-on-bg);
   border: 1px solid var(--c-glass-border);
   border-bottom: 0;

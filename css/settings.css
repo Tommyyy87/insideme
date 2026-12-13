@@ -1,22 +1,36 @@
-/* Einstellungen, PIN-Sperre */
-.settings-screen .panel { align-items: stretch; }
-.settings-screen h2 { margin: 0; font-size: var(--fs-xl); }
-.set-info { font-weight: 700; }
-.set-version { text-align: center; }
-.hint-bar.warn { border: 2px solid var(--c-accent); }
+/* Einstellungen (iOS-Stil: Überschrift + Glasliste), PIN-Sperre */
+.settings-screen .app-body { gap: var(--space-5); }
+.set-group { display: flex; flex-direction: column; gap: var(--space-2); }
+.set-group__title { margin: 0 var(--space-4); font-size: var(--fs-sm); font-weight: 700; color: var(--c-muted); letter-spacing: 0; }
+.set-list { display: flex; flex-direction: column; overflow: hidden; }
+.set-row { display: flex; align-items: center; gap: var(--space-3); min-height: calc(var(--touch) + var(--space-3)); padding: var(--space-2) var(--space-4); }
+.set-row + .set-row { border-top: 1px solid var(--c-glass-border); }
+.set-row .switch-row { flex: 1; min-width: 0; }
+.set-row--block { flex-direction: column; align-items: stretch; gap: var(--space-3); padding-block: var(--space-4); }
+.set-row--split { justify-content: space-between; }
+.set-row__text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.set-row__label { font-weight: 700; flex: 1; min-width: 0; text-align: left; }
+.set-row__text .set-row__label { flex: 0 0 auto; }
+.set-row__buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.set-row__buttons > .btn { flex: 1 1 auto; }
+button.set-link { width: 100%; border: 0; background: transparent; color: var(--c-on-bg); font: inherit; cursor: pointer; }
+button.set-link:focus-visible { outline: 3px solid var(--c-on-bg); outline-offset: -3px; }
+button.set-link:active { background: var(--c-glass); }
+.set-link .icon:last-child { opacity: 0.7; }
+.set-version { color: var(--c-muted); font-variant-numeric: tabular-nums; }
+.set-info { margin: 0; font-weight: 700; }
+.pin-input { letter-spacing: 0.4em; max-width: 12ch; }
 
-.theme-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
-.theme-tile { font: inherit; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); min-height: var(--touch); border-radius: var(--radius-l); border: 2px solid var(--c-glass-border); background: transparent; color: var(--c-on-bg); cursor: pointer; text-align: center; }
+.theme-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 520px) { .theme-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.theme-tile { position: relative; font: inherit; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2); min-height: var(--touch); border-radius: var(--radius-m); border: 2px solid var(--c-glass-border); background: transparent; color: var(--c-on-bg); cursor: pointer; text-align: left; transition: border-color var(--dur) ease, box-shadow var(--dur) ease; }
 .theme-tile[aria-pressed="true"] { border-color: var(--c-accent); box-shadow: 0 0 0 2px var(--c-accent); }
 .theme-tile:focus-visible { outline: 3px solid var(--c-on-bg); outline-offset: 3px; }
-.theme-preview { display: flex; height: 4rem; border-radius: var(--radius-s); overflow: hidden; box-shadow: 0 0 0 1px var(--c-glass-border); }
+.theme-preview { display: flex; height: 3.5rem; border-radius: var(--radius-s); overflow: hidden; box-shadow: 0 0 0 1px var(--c-glass-border); }
 .theme-swatch { flex-basis: 0; min-width: 0.875rem; }
-.theme-name { font-weight: 800; }
-
-.set-switch { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
-.set-switch-text { display: flex; flex-direction: column; gap: var(--space-1); flex: 1 1 14rem; min-width: 0; }
-.set-label { font-size: var(--fs-md); font-weight: 700; }
-.pin-input { letter-spacing: 0.4em; max-width: 12ch; }
+.theme-name { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-inline: var(--space-1); font-weight: 800; }
+.theme-name .icon { visibility: hidden; }
+.theme-tile[aria-pressed="true"] .theme-name .icon { visibility: visible; }
 
 .pin-panel { gap: var(--space-4); }
 .pin-dots { display: flex; gap: var(--space-4); margin-block: var(--space-1); }

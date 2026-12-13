@@ -153,13 +153,15 @@ export function collapsible({ title, content, open = false }) {
 
 const FOKUSBAR = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/** Bottom-Sheet: Fokus auf erstes Fokussierbares (autofocus:false: auf das Sheet selbst, z. B. damit keine Bildschirmtastatur aufgeht), Escape/Hintergrund schließt, #app ist inert. */
-export function sheet({ title, content, onClose, autofocus = true }) {
+const stapel = []; // offene Sheets, oberstes zuletzt: nur das oberste ist bedienbar (Rest inert), nur dieses reagiert auf Escape
+
+/** Bottom-Sheet: Fokus auf erstes Fokussierbares (autofocus:false: auf das Sheet selbst, z. B. damit keine Bildschirmtastatur aufgeht), Escape/Hintergrund schließt, Tab bleibt im Sheet, #app und darunterliegende Sheets sind inert. role="alertdialog" für Rückfragen. */
+export function sheet({ title, content, onClose, autofocus = true, role = "dialog" }) {
   const vorher = document.activeElement;
   const app = document.getElementById?.("app");
   const backdrop = el("div", "sheet-backdrop");
   const dlg = el("div", "sheet");
-  dlg.setAttribute("role", "dialog");
+  dlg.setAttribute("role", role);
   dlg.setAttribute("aria-modal", "true");
   const tid = neueId("sheet");
   dlg.setAttribute("aria-labelledby", tid);
@@ -176,18 +178,35 @@ export function sheet({ title, content, onClose, autofocus = true }) {
   dlg.append(kopf, inhalt);
   backdrop.append(dlg);
 
+  const eintrag = { backdrop };
   let zu = false;
   const close = () => {
     if (zu) return;
     zu = true;
     document.removeEventListener("keydown", taste);
     backdrop.remove?.();
-    if (app) app.inert = false;
+    const i = stapel.indexOf(eintrag);
+    if (i >= 0) stapel.splice(i, 1);
+    const oben = stapel[stapel.length - 1];
+    if (oben) oben.backdrop.inert = false;
+    else if (app) app.inert = false;
     vorher?.focus?.();
     onClose?.();
   };
   const taste = (e) => {
-    if (e.key === "Escape") close();
+    if (stapel[stapel.length - 1] !== eintrag) return;
+    if (e.key === "Escape") {
+      e.stopPropagation?.();
+      close();
+    } else if (e.key === "Tab" && dlg.querySelectorAll) {
+      const f = [...dlg.querySelectorAll(FOKUSBAR)].filter((n) => !n.hidden);
+      if (!f.length) return;
+      const erstes = f[0];
+      const letztes = f[f.length - 1];
+      const aktiv = document.activeElement;
+      if (e.shiftKey && (aktiv === erstes || aktiv === dlg)) { e.preventDefault?.(); letztes.focus(); }
+      else if (!e.shiftKey && aktiv === letztes) { e.preventDefault?.(); erstes.focus(); }
+    }
   };
   x.addEventListener("click", close);
   backdrop.addEventListener("click", (e) => {
@@ -195,6 +214,8 @@ export function sheet({ title, content, onClose, autofocus = true }) {
   });
   document.addEventListener("keydown", taste);
   document.body.append(backdrop);
+  for (const e of stapel) e.backdrop.inert = true;
+  stapel.push(eintrag);
   if (app) app.inert = true;
   if (autofocus) {
     (inhalt.querySelector(FOKUSBAR) || x).focus?.();
